@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta name="codedesign-logical-width" content="390">
+<meta charset="UTF-8">
+<meta content="width=780, initial-scale=1, viewport-fit=cover" name="viewport">
+<title>今日音签 · 抽一签，听一单</title>
+<link href="../figma-pages.css?v=124" rel="stylesheet">
+<link href="css/style.css?v=13" rel="stylesheet">
+<link rel="stylesheet" href="../space-chrome.css">
+</head>
+<body>
+
+<aside class="aside">
+  <h3>今日音签 · 玩法</h3>
+  <ol>
+    <li>首页选<span class="k">愿向</span>（求财/缘/安/运）</li>
+    <li>点首页<span class="k">卡牌</span>洗牌（长按连续洗），再点<span class="k">开始抽牌</span></li>
+    <li>自动抽出一张签，点签卡翻面</li>
+    <li>上滑查看<span class="k">歌单</span>，点横向签卡看完整签文</li>
+  </ol>
+  <p style="margin-top:14px; opacity:.72">五行 × 吉凶 = 15 套歌单主题<br>16 支签 · 60 首歌池 · 零外部依赖</p>
+</aside>
+
+<div class="phone space-backplate">
+  <div class="statusbar">
+    <span id="clock">19:26</span>
+    <span class="sb-r"><span>▮▮▮</span><span>5G</span><span>▰</span></span>
+  </div>
+
+  <!-- ============ 歌单页 ============ -->
+  <main class="screen" id="screen">
+    <!-- 顶部互动组件 -->
+    <section class="hero" id="hero">
+      <div class="hero-bg"><canvas id="heroCv"></canvas></div>
+      <img class="pend pend-l" src="assets/img/pendant.png" alt="">
+      <img class="pend pend-r" src="assets/img/pendant.png" alt="">
+      <div class="hero-inner">
+        <div class="hero-nav">
+          <div class="hero-nav-r">
+            <button class="icbtn" id="btnShare" title="分享" aria-label="分享">↗</button>
+            <button class="icbtn" id="btnMore" title="更多" aria-label="更多">⋮</button>
+          </div>
+        </div>
+        <div id="heroSlot"></div>
+      </div>
+    </section>
+
+    <!-- 歌单信息 -->
+    <section class="pl-head">
+      <h1 class="pl-title" id="plTitle">待起一签 · 今日歌单未定</h1>
+      <div class="pl-meta" hidden>
+        <span class="ai-dot">AI</span>
+        <span id="plMeta">签乐歌单 · 待生成 · by 大志Zigoo</span>
+      </div>
+      <div class="ai-prompt" hidden>
+        <b>AI提示词：</b>
+        <span class="txt" id="plHint">抽签后，依签象五行与吉凶自动生成推歌口径</span>
+        <span class="opt" id="btnOpt">去优化 →</span>
+      </div>
+      <p class="fortune-recommendation" id="plReason" role="status"></p>
+      <div class="pl-actions">
+        <button class="play-all" id="btnPlayAll">▶</button>
+        <button class="ai-btn" id="btnAI">✦</button>
+      </div>
+    </section>
+
+    <div class="pl-bar">
+      <span class="l" id="plCount">0首 · 更新频率·每日一签 ›</span>
+      <span class="r"><button class="tb" data-act="search" title="搜索" aria-label="搜索">⌕</button><button class="tb" data-act="note" title="评论" aria-label="评论">✎</button><button class="tb" data-act="add" title="收藏歌单" aria-label="收藏歌单">＋</button><button class="tb" data-act="sort" title="排序" aria-label="排序">⇅</button></span>
+    </div>
+
+    <div class="locked" id="listWrap">
+      <div class="lock-tip" id="lockTip">— 先求一签，歌单随签象而定 —</div>
+      <div class="songs" id="songs"></div>
+    </div>
+  </main>
+
+  <!-- 底部播放条 -->
+  <div class="playbar">
+    <div class="pb-cover"><canvas height="84" id="pbCv" width="84"></canvas></div>
+    <div class="pb-mid">
+      <div class="pb-name" id="pbName">季候风 <em>- 王菲</em></div>
+      <div class="pb-prog"><i id="pbProg"></i></div>
+    </div>
+    <div class="pb-r">
+      <button class="pbb heart" id="btnHeart" title="喜欢" aria-label="喜欢">♥</button>
+      <button class="pbb pp" id="btnPP" title="播放/暂停" aria-label="播放/暂停">▶</button>
+      <button class="pbb" id="btnQueue" title="播放队列" aria-label="播放队列">☰</button>
+    </div>
+  </div>
+
+  <!-- ============ 抽签全屏层 ============ -->
+  <section class="ritual" id="ritual">
+    <div class="r-top">
+      <div class="r-title" id="rTitle" role="status"></div>
+      <div class="r-sub" id="rSub"></div>
+    </div>
+    <div class="r-body" id="rBody"></div>
+    <div class="r-foot" id="rFoot">
+      <p class="r-swipe-hint">上滑查看歌单</p>
+      <button class="r-btn" id="rNext">下 一 步</button>
+    </div>
+  </section>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/app.js?v=11"></script>
+</body>
+</html>

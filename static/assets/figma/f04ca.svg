@@ -1,0 +1,15 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="46" height="46" viewBox="0 0 46 46" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group 2147206817">
+<foreignObject x="0" y="0" width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" style="backdrop-filter:blur(23.53px);clip-path:url(#bgblur_0_0_38_clip_path);height:100%;width:100%"></div></foreignObject><g id="Subtract" data-figma-bg-blur-radius="47.0588">
+<path d="M23 0C35.7025 0 46 10.2975 46 23C46 35.7025 35.7025 46 23 46C10.2975 46 0 35.7025 0 23C0 10.2975 10.2975 0 23 0Z" fill="white" fill-opacity="0.5" style="fill:white;fill-opacity:0.5;"/>
+<mask id="stroke0_0_38" fill="white">
+<path d="M23 0C35.7025 0 46 10.2975 46 23C46 35.7025 35.7025 46 23 46C10.2975 46 0 35.7025 0 23C0 10.2975 10.2975 0 23 0Z"/>
+</mask>
+<path d="M23 0C35.7025 0 46 10.2975 46 23C46 35.7025 35.7025 46 23 46C10.2975 46 0 35.7025 0 23C0 10.2975 10.2975 0 23 0Z" stroke-width="1.88235" stroke="white" stroke-opacity="0.9" style="stroke:white;stroke-opacity:0.9;" mask="url(#stroke0_0_38)"/>
+</g>
+<path id="Vector 2" d="M17.4866 27.7736V18.2264C17.4866 16.7817 17.4866 16.0594 17.789 15.6523C18.0525 15.2974 18.4564 15.0735 18.8971 15.0381C19.4025 14.9975 20.0151 15.3803 21.2402 16.146L28.8779 20.9196C29.9817 21.6094 30.5336 21.9544 30.7229 22.396C30.8882 22.7817 30.8882 23.2183 30.7229 23.604C30.5336 24.0456 29.9817 24.3905 28.8779 25.0804L28.8779 25.0804L21.2402 29.854L21.2402 29.854C20.0151 30.6197 19.4025 31.0025 18.8971 30.9619C18.4564 30.9265 18.0525 30.7026 17.789 30.3477C17.4866 29.9406 17.4866 29.2183 17.4866 27.7736Z" fill="black" style="fill:black;fill-opacity:1;"/>
+</g>
+<defs>
+<clipPath id="bgblur_0_0_38_clip_path" transform="translate(0 0)"><path d="M23 0C35.7025 0 46 10.2975 46 23C46 35.7025 35.7025 46 23 46C10.2975 46 0 35.7025 0 23C0 10.2975 10.2975 0 23 0Z"/>
+</clipPath></defs>
+</svg>

@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta name="codedesign-logical-width" content="390">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=780,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FAFCFB">
+<title>YAXIN的DJ · 纯 AI 助手</title>
+<style>
+:root{--g:#1ED47B;--c1:#1ED47B;--c2:#2A6CF0;--c3:#7B4DFF;--fg:#fff;--fg2:rgba(255,255,255,.62);--fg3:rgba(255,255,255,.38);--glass:rgba(255,255,255,.07);--line:rgba(255,255,255,.1)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#05070A;font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif;color:var(--fg);display:flex;justify-content:center;align-items:center;min-height:100vh;padding:20px 0;overflow-x:hidden}
+.phone{width:375px;height:812px;border-radius:44px;overflow:hidden;position:relative;background:#07090C;box-shadow:0 40px 100px rgba(0,0,0,.6),0 0 0 9px #16181c}
+
+/* 极光背景：跟随当前歌曲取色 */
+.aurora{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none}
+.aurora i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.55;transition:background 1.6s ease}
+.aurora i:nth-child(1){width:340px;height:340px;left:-120px;top:-60px;background:var(--c1);animation:a1 14s ease-in-out infinite alternate}
+.aurora i:nth-child(2){width:300px;height:300px;right:-140px;top:120px;background:var(--c2);animation:a2 18s ease-in-out infinite alternate}
+.aurora i:nth-child(3){width:280px;height:280px;left:20px;top:330px;background:var(--c3);opacity:.35;animation:a1 22s ease-in-out infinite alternate-reverse}
+@keyframes a1{to{transform:translate(60px,40px) scale(1.15)}}
+@keyframes a2{to{transform:translate(-50px,60px) scale(.9)}}
+.aurora::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,9,12,0) 0%,rgba(7,9,12,.35) 40%,#07090C 72%)}
+
+.stage{position:absolute;inset:0;z-index:1;transition:opacity .35s,transform .45s cubic-bezier(.2,.9,.3,1)}
+.phone.chat .stage{opacity:0;transform:scale(.94) translateY(-20px);pointer-events:none}
+
+/* 顶栏 */
+.top{display:flex;justify-content:space-between;align-items:center;padding:48px 18px 0}
+.orb{width:30px;height:30px;border-radius:50%;background:conic-gradient(from 0deg,var(--c1),var(--c2),var(--c3),var(--c1));animation:spin 6s linear infinite;position:relative;flex:none}
+.orb::after{content:"";position:absolute;inset:3px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.9),rgba(255,255,255,.15) 40%,transparent 70%),#0c1014}
+.orb.sm{width:22px;height:22px}
+.orb.busy{animation-duration:1.2s}
+.brand{display:flex;align-items:center;gap:9px}
+.brand b{font-size:15px;font-weight:600;letter-spacing:.3px}
+.brand > div > span{display:block;font-size:10px;color:var(--fg3);margin-top:1px}
+.ib{width:34px;height:34px;border-radius:50%;background:var(--glass);border:1px solid var(--line);display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(10px)}
+
+/* 环境感知 */
+.ctx{display:flex;gap:6px;padding:12px 18px 0;overflow-x:auto;scrollbar-width:none}.ctx::-webkit-scrollbar{display:none}
+.ctx span{flex:none;font-size:11px;color:var(--fg2);padding:4px 9px;border-radius:99px;background:var(--glass);border:1px solid var(--line)}
+
+/* 正在播放 */
+.hero{padding:14px 18px 0;text-align:center}
+/* 魔法色黑胶：封面主色相 H → 色带 → 封面周围的唱片颜色 */
+.cv-wrap{width:172px;height:172px;margin:0 auto;position:relative;cursor:pointer}
+.cv-wrap::before{content:"";position:absolute;inset:-6px;border-radius:50%;background:var(--mc);filter:blur(34px);opacity:.45;transition:background 1s}
+.disc{position:absolute;inset:0;border-radius:50%;clip-path:circle(50%);animation:spin 14s linear infinite;animation-play-state:var(--ps,running);
+  background:
+    radial-gradient(circle,transparent 30%,rgba(255,255,255,.0) 30%),
+    repeating-radial-gradient(circle,rgba(255,255,255,.07) 0 1px,transparent 1px 3px),
+    conic-gradient(from 20deg,var(--m1),var(--m2) 12%,var(--m3) 21%,var(--m1) 33%,var(--m4) 44%,var(--m2) 56%,var(--m3) 63%,var(--m1) 74%,var(--m4) 86%,var(--m2) 94%,var(--m1));
+  box-shadow:0 18px 40px -10px var(--mc),inset 0 0 0 1px rgba(255,255,255,.18);transition:filter .6s}
+.disc::before{content:"";position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(ellipse 60% 30% at 30% 22%,rgba(255,255,255,.55),transparent 70%),radial-gradient(ellipse 40% 60% at 78% 70%,rgba(255,255,255,.25),transparent 70%);mix-blend-mode:soft-light}
+.disc::after{content:"";position:absolute;inset:0;border-radius:50%;clip-path:circle(50%);filter:url(#marble);opacity:.35;background:var(--m3);mix-blend-mode:overlay}
+.cv{position:absolute;inset:23%;border-radius:50%;background:#222 center/cover;box-shadow:0 0 0 3px rgba(255,255,255,.35),0 4px 14px rgba(0,0,0,.35);transition:opacity .4s,transform .4s;z-index:1}
+.cv::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:#07090C;box-shadow:0 0 0 2px rgba(255,255,255,.6)}
+.cv.swap{opacity:0;transform:scale(.8)}
+.arm{position:absolute;right:-18px;top:-6px;width:40px;height:120px;z-index:2;transform-origin:30px 10px;transform:rotate(var(--arm,18deg));transition:transform .6s cubic-bezier(.3,1.3,.6,1)}
+.arm i{position:absolute;left:28px;top:4px;width:12px;height:12px;border-radius:50%;background:#e9ecef;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.arm b{position:absolute;left:32px;top:12px;width:4px;height:92px;border-radius:2px;background:linear-gradient(90deg,#f6f7f9,#c9ced6);transform:rotate(14deg);transform-origin:top}
+.arm u{position:absolute;left:12px;top:96px;width:12px;height:18px;border-radius:3px;background:#dfe3e8;transform:rotate(30deg)}
+.dev{position:absolute;left:12px;right:12px;top:96px;z-index:20;padding:12px;border-radius:18px;background:rgba(14,16,20,.92);backdrop-filter:blur(20px);border:1px solid var(--line);font-size:11px;color:var(--fg2);
+  opacity:0;transform:translateY(-8px);pointer-events:none;transition:.25s}
+.dev.show{opacity:1;transform:none;pointer-events:auto}
+.dev .row{display:flex;gap:10px;align-items:center}
+.dev canvas{width:64px;height:64px;border-radius:6px;image-rendering:pixelated;flex:none;background:#222}
+.dev .st{font-size:10px;color:var(--fg3);margin-bottom:4px;letter-spacing:.5px}
+.dev .bars{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:6px 0 8px}
+.dev .bars i{height:100%}
+.dev .lg{display:grid;grid-template-columns:auto 1fr auto;gap:3px 8px;font-family:"SF Mono",monospace;font-size:10px}
+.dev .lg em{font-style:normal;display:flex;align-items:center;gap:5px;color:#fff}
+.dev .lg em i{width:8px;height:8px;border-radius:2px}
+.dev .lg .on{color:var(--mc)}
+.dev .res{margin-top:10px;display:flex;align-items:center;gap:8px;color:#fff;font-family:"SF Mono",monospace;font-size:11px}
+.dev .res i{width:30px;height:14px;border-radius:3px;background:var(--mc)}
+.song{margin-top:12px}
+.song h2{font-size:21px;font-weight:700}
+.song p{font-size:13px;color:var(--fg2);margin-top:4px}
+.why{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:var(--fg);background:var(--glass);border:1px solid var(--line);padding:6px 12px 6px 8px;border-radius:99px;cursor:pointer;max-width:100%;backdrop-filter:blur(10px)}
+.why .orb{width:14px;height:14px}
+.why .orb::after{inset:2px}
+.why em{font-style:normal;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog{display:flex;align-items:center;gap:8px;margin:12px 6px 0;font-size:10px;color:var(--fg3);font-variant-numeric:tabular-nums}
+.bar{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.12);position:relative;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:#fff;border-radius:2px;width:0}
+.ctl{display:flex;justify-content:space-between;align-items:center;margin:6px 18px 0}
+.ctl .s{width:40px;height:40px;display:grid;place-items:center;cursor:pointer;opacity:.8;border-radius:50%;transition:.2s}
+.ctl .s:active{background:var(--glass)}
+.ctl .s.on svg{fill:#FF5A7A;stroke:#FF5A7A}
+.play{width:52px;height:52px;border-radius:50%;background:var(--mc,#fff);transition:background 1s;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 30px rgba(255,255,255,.18)}
+
+/* 调频板：用「方向」代替「分类」 */
+.tune{margin:12px 18px 0;padding:12px 14px;border-radius:22px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px)}
+.tune-h{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--fg2)}
+.tune-h b{color:var(--fg);font-weight:600;font-size:13px}
+.pad{position:relative;height:88px;margin-top:8px;border-radius:14px;overflow:hidden;cursor:crosshair;touch-action:none;
+  background:radial-gradient(circle at var(--x,50%) var(--y,50%),rgba(255,255,255,.14),transparent 45%),
+  linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.04)) center/1px 100% no-repeat,
+  linear-gradient(0deg,rgba(255,255,255,.04),rgba(255,255,255,.04)) center/100% 1px no-repeat,
+  radial-gradient(circle,rgba(255,255,255,.12) 1px,transparent 1.5px) 0 0/16px 16px}
+.pad .lb{position:absolute;font-size:10px;color:var(--fg3);pointer-events:none}
+.pad .t{top:6px;left:50%;transform:translateX(-50%)}.pad .b{bottom:6px;left:50%;transform:translateX(-50%)}
+.pad .l{left:8px;top:50%;transform:translateY(-50%)}.pad .r{right:8px;top:50%;transform:translateY(-50%)}
+.knob{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;left:var(--x,50%);top:var(--y,50%);background:#fff;box-shadow:0 0 0 6px rgba(255,255,255,.12),0 0 24px var(--c1);transition:left .15s,top .15s;pointer-events:none}
+.pad.drag .knob{transition:none}
+.tune-h #tuneV{color:var(--fg2);font-size:11px}
+
+/* 对话流 */
+/* AI 低语：首页上 AI 的最新一句，点开进入对话 */
+.whisper{position:absolute;left:14px;right:14px;bottom:94px;z-index:3;display:flex;align-items:center;gap:10px;padding:9px 12px 9px 10px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid var(--line);backdrop-filter:blur(16px);cursor:pointer;transition:opacity .3s}
+.whisper .orb{width:22px;height:22px}
+.whisper p{flex:1;min-width:0;font-size:12.5px;line-height:1.5;color:rgba(255,255,255,.88);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.whisper .n{font-size:10px;color:#07090C;background:var(--c1);border-radius:99px;min-width:16px;height:16px;display:none;place-items:center;padding:0 4px;font-weight:700;transition:background 1.6s}
+.whisper.has .n{display:grid}
+.phone.chat .whisper{opacity:0;pointer-events:none}
+
+/* 对话模式：顶部常驻的紧凑播放器 */
+.cmp{position:absolute;left:12px;right:12px;top:44px;height:64px;z-index:4;display:flex;align-items:center;gap:10px;padding:0 8px;border-radius:20px;background:rgba(255,255,255,.07);border:1px solid var(--line);backdrop-filter:blur(20px);
+  opacity:0;transform:translateY(-16px) scale(.96);pointer-events:none;transition:.4s cubic-bezier(.2,.9,.3,1)}
+.phone.chat .cmp{opacity:1;transform:none;pointer-events:auto}
+.cmp .c{width:46px;height:46px;border-radius:50%;background:#333 center/cover;flex:none;cursor:pointer;box-shadow:0 0 0 5px var(--mc),0 0 18px var(--mc);transition:box-shadow 1s;animation:spin 14s linear infinite;animation-play-state:var(--ps,running)}
+.cmp .pp{background:var(--mc,#fff)!important;transition:background 1s}
+.cmp .i{flex:1;min-width:0;cursor:pointer}
+.cmp .i b{font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmp .i span{font-size:11px;color:var(--fg2)}
+.cmp .mbar{height:2px;background:rgba(255,255,255,.12);border-radius:2px;margin-top:6px;overflow:hidden}
+.cmp .mbar i{display:block;height:100%;background:#fff;width:0}
+.cmp .pp{width:36px;height:36px;border-radius:50%;background:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+.cmp .nx{width:30px;height:36px;display:grid;place-items:center;cursor:pointer;flex:none}
+.pad.mini{width:46px;height:46px;margin:0;border-radius:12px;flex:none;background:radial-gradient(circle at var(--x,50%) var(--y,50%),rgba(255,255,255,.18),transparent 55%),radial-gradient(circle,rgba(255,255,255,.14) 1px,transparent 1.5px) 0 0/7px 7px,rgba(255,255,255,.04)}
+.pad.mini .knob{width:12px;height:12px;margin:-6px 0 0 -6px;box-shadow:0 0 0 3px rgba(255,255,255,.15),0 0 10px var(--c1)}
+
+/* 对话面板：独立滚动，从底部升起，不推动顶部 */
+.chatp{position:absolute;left:0;right:0;top:118px;bottom:0;z-index:3;display:flex;flex-direction:column;
+  transform:translateY(100%);transition:transform .45s cubic-bezier(.2,.9,.3,1)}
+.phone.chat .chatp{transform:none}
+.grab{flex:none;height:26px;display:grid;place-items:center;cursor:pointer}
+.grab i{width:36px;height:4px;border-radius:2px;background:rgba(255,255,255,.25)}
+.cscroll{flex:1;overflow-y:auto;scrollbar-width:none;padding-bottom:100px;-webkit-mask:linear-gradient(transparent,#000 18px)}
+.cscroll::-webkit-scrollbar{display:none}
+.stream{padding:6px 18px 0;display:flex;flex-direction:column;gap:18px}
+.day{text-align:center;font-size:10px;color:var(--fg3);letter-spacing:1px}
+.msg{display:flex;gap:10px;animation:up .4s ease}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.msg.ai .orb{margin-top:1px}
+.msg .body{flex:1;min-width:0}
+.msg .txt{font-size:14.5px;line-height:1.7;color:rgba(255,255,255,.92)}
+.msg .txt b{color:#fff;font-weight:600}
+.msg .txt .hl{color:var(--c1);transition:color 1.6s}
+.msg.me{justify-content:flex-end}
+.msg.me .txt{background:rgba(30,212,123,.16);border:1px solid rgba(30,212,123,.25);padding:9px 14px;border-radius:18px 18px 4px 18px;max-width:80%;font-size:14px}
+.caret::after{content:"";display:inline-block;width:7px;height:14px;background:var(--fg2);margin-left:2px;vertical-align:-2px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* Agent 思考步骤 */
+.steps{font-size:12px;color:var(--fg2);display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.steps div{display:flex;align-items:center;gap:8px;animation:up .3s ease}
+.steps i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--fg3);border-top-color:#fff;animation:spin .8s linear infinite;flex:none}
+.steps .ok i{animation:none;border:none;background:var(--g);position:relative}
+.steps .ok i::after{content:"";position:absolute;left:4px;top:2px;width:4px;height:7px;border:solid #07090C;border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+.steps.done{cursor:pointer}
+.steps.done div:not(:first-child){display:none}
+.steps.done.open div{display:flex}
+
+/* 建议（AI 语气，不是货架） */
+.sugs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.sug{font-size:12.5px;padding:8px 13px;border-radius:99px;background:var(--glass);border:1px solid var(--line);cursor:pointer;transition:.2s;color:rgba(255,255,255,.88)}
+.sug:active{background:rgba(255,255,255,.14)}
+
+/* 生成式组件通用 */
+.gen{margin-top:12px;border-radius:20px;background:rgba(255,255,255,.05);border:1px solid var(--line);overflow:hidden;animation:up .4s ease}
+.gen-h{display:flex;align-items:center;gap:12px;padding:14px}
+.gen-h .art{width:56px;height:56px;border-radius:14px;flex:none;position:relative;overflow:hidden;background:linear-gradient(135deg,var(--c1),var(--c3))}
+.gen-h .art.gen-ing::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);animation:shine 1.2s linear infinite}
+@keyframes shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.gen-h b{font-size:15px;display:block}
+.gen-h span{font-size:11px;color:var(--fg2)}
+.gen-f{display:flex;gap:8px;padding:0 14px 14px}
+.gbtn{flex:1;height:36px;border-radius:99px;border:1px solid var(--line);background:transparent;color:#fff;font-size:12.5px;cursor:pointer}
+.gbtn.pri{background:#fff;color:#07090C;border:none;font-weight:600}
+
+/* 歌单生成 */
+.tracks{padding:0 14px 6px}
+.tr{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.06);animation:up .35s ease}
+.tr .c{width:36px;height:36px;border-radius:8px;background:#333 center/cover;flex:none}
+.tr .i{flex:1;min-width:0}
+.tr .i b{font-size:13px;font-weight:500;display:block}
+.tr .i span{font-size:11px;color:var(--fg3)}
+.tr .r{font-size:10px;color:var(--c1);background:rgba(255,255,255,.06);padding:3px 7px;border-radius:99px;white-space:nowrap;transition:color 1.6s}
+
+/* 歌词解读 */
+.lyr{padding:16px 16px 6px}
+.lyr p{font-size:15px;line-height:2;color:var(--fg3);transition:.4s}
+.lyr p.on{color:#fff;font-weight:600}
+.note{margin:4px 16px 14px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);font-size:12px;line-height:1.65;color:var(--fg2);border-left:2px solid var(--c1)}
+
+/* 音乐画像 */
+.me{padding:16px}
+.kws{display:flex;flex-wrap:wrap;gap:8px}
+.kw{font-size:13px;font-weight:700;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.08)}
+.kw:nth-child(1){background:var(--c1);color:#07090C;transform:rotate(-3deg)}
+.kw:nth-child(2){transform:rotate(2deg)}
+.shift{margin-top:16px;display:flex;align-items:flex-end;gap:5px;height:70px}
+.shift i{flex:1;border-radius:4px 4px 2px 2px;background:rgba(255,255,255,.14);height:0;transition:height .8s cubic-bezier(.2,.9,.3,1)}
+.shift i.hot{background:linear-gradient(var(--c1),var(--c2))}
+.shift-l{display:flex;justify-content:space-between;font-size:10px;color:var(--fg3);margin-top:6px}
+
+/* 情绪电台：宫格 */
+.mood{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 14px 14px}
+.mo{aspect-ratio:1;border-radius:14px;background:var(--bg) center/cover;position:relative;cursor:pointer;overflow:hidden}
+.mo::after{content:attr(data-n);position:absolute;inset:auto 0 0 0;padding:14px 6px 6px;font-size:11px;font-weight:600;background:linear-gradient(transparent,rgba(0,0,0,.65))}
+.mo.on{box-shadow:0 0 0 2px #fff}
+.mo .eq{display:none;position:absolute;top:8px;right:8px;gap:2px;align-items:flex-end;height:12px}
+.mo.on .eq{display:flex}
+.eq span{width:3px;background:#fff;border-radius:2px;animation:eq .8s ease-in-out infinite}
+.eq span:nth-child(2){animation-delay:.2s}.eq span:nth-child(3){animation-delay:.4s}
+@keyframes eq{0%,100%{height:3px}50%{height:12px}}
+
+/* 学习反馈 */
+.learn{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--fg2);padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px dashed var(--line);animation:up .3s ease;align-self:flex-start;margin-left:32px}
+.learn b{color:#fff;font-weight:500}
+.learn u{text-decoration:none;color:var(--fg3);margin-left:4px;cursor:pointer}
+
+/* 输入区 */
+.dock{position:absolute;left:0;right:0;bottom:0;padding:24px 14px 28px;background:linear-gradient(transparent,rgba(7,9,12,.9) 40%);z-index:6}
+.inbar{display:flex;align-items:center;gap:8px;height:54px;border-radius:99px;padding:0 6px 0 18px;background:rgba(255,255,255,.08);border:1px solid var(--line);backdrop-filter:blur(20px);transition:.3s}
+.inbar input{flex:1;background:none;border:none;outline:none;color:#fff;font-size:15px;min-width:0}
+.inbar input::placeholder{color:var(--fg3)}
+.mic{width:42px;height:42px;border-radius:50%;background:var(--g);display:grid;place-items:center;cursor:pointer;flex:none;transition:.2s;user-select:none}
+.send{display:none}
+.inbar.typing .mic{display:none}.inbar.typing .send{display:grid}
+.inbar.hold{background:rgba(30,212,123,.12);border-color:rgba(30,212,123,.4)}
+.wave{display:none;flex:1;align-items:center;gap:3px;height:24px}
+.wave i{width:3px;border-radius:2px;background:var(--g);animation:eq .6s ease-in-out infinite}
+.inbar.hold input{display:none}.inbar.hold .wave{display:flex}
+.inbar.hold .mic{transform:scale(1.15);box-shadow:0 0 0 8px rgba(30,212,123,.2)}
+.hi{position:absolute;bottom:8px;left:50%;width:120px;height:5px;margin-left:-60px;border-radius:3px;background:rgba(255,255,255,.85);z-index:7}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+<link rel="stylesheet" href="light.css?v=168">
+<link rel="stylesheet" href="companion-workspace.css?v=3">
+<link rel="stylesheet" href="music-yearbook.css?v=2">
+<link rel="stylesheet" href="figma-pages.css?v=182">
+<link rel="stylesheet" href="collection-pages.css?v=24">
+<link rel="stylesheet" href="space-v3.css">
+<link rel="stylesheet" href="space-chrome.css?v=2">
+<link rel="stylesheet" href="dialogue-first.css?v=56">
+<link rel="stylesheet" href="assistant-only.css?v=89">
+<style>
+.space-voice-dock .weeknd-space-mini,
+.space-voice-dock .weeknd-space-keyboard { display: none; }
+.space-voice-dock .weeknd-space-composer {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 14px;
+  padding: 0 8px 0 0;
+  background: none;
+  border: 0;
+}
+.space-voice-dock .weeknd-space-mascot {
+  width: 64px;
+  height: 64px;
+  border: 5px solid #b7bbbd;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.space-voice-dock .weeknd-space-voice {
+  min-height: 64px;
+  border: 1px solid #e1e6eb;
+  border-radius: 999px;
+  background: #c2cdd8;
+  color: #252829;
+  font-size: 17px;
+  font-weight: 700;
+}
+.space-voice-dock .weeknd-space-voice::before { display: none; }
+.space-voice-dock::after {
+  content: "";
+  position: absolute;
+  bottom: 9px;
+  left: 50%;
+  translate: -50%;
+  width: 28%;
+  height: 5px;
+  border-radius: 999px;
+  background: #9ca1a4;
+}
+.figma-reference .figma-hotspot-card.dialogue-weeknd-card {
+  width: 100%;
+  margin-top: 10px;
+}
+body.figma-reference.dialogue-only { display: flex; gap: 24px; }
+.version-compare-tabs{display:grid;gap:8px;width:150px;padding:10px;border:1px solid #dde1df;background:#f7f8f7e8;backdrop-filter:blur(18px);border-radius:20px;box-shadow:0 20px 60px #15251b18;color:#26332c}
+.version-compare-tabs>span{padding:5px 8px 3px;font-size:11px;color:#929a95}.version-compare-tabs button{border:0;background:transparent;border-radius:13px;padding:12px;text-align:left;color:#606a64;cursor:pointer}.version-compare-tabs button b,.version-compare-tabs button small{display:block}.version-compare-tabs button b{font-size:14px}.version-compare-tabs button small{margin-top:4px;font-size:10px;color:#9aa29d}.version-compare-tabs button.is-selected{background:#fff;color:#17251d;box-shadow:0 8px 24px #223d2b12}.version-compare-tabs button.is-selected::before{content:"";float:left;width:4px;height:30px;margin:-1px 9px 0 -7px;border-radius:3px;background:#25b86a}
+@media (max-width: 639px) {
+  body.figma-reference.dialogue-only { flex-direction: column; gap: 12px; }
+  .version-compare-tabs { order: -1; width: auto; grid-template-columns: auto auto; align-items: center; border-radius: 16px; }
+  .version-compare-tabs > span, .version-compare-tabs button small { display: none; }
+  .version-compare-tabs button { padding: 9px 11px; }
+  .version-compare-tabs button.is-selected::before { display: none; }
+}
+@media (max-width: 639px) and (hover: none) and (pointer: coarse) {
+  .version-compare-tabs { position: fixed; top: 12px; right: 12px; z-index: 120; }
+}
+</style>
+<style>
+body .version-compare-tabs {position:fixed;right:12px;top:8px;z-index:150;display:flex;width:auto;padding:3px;gap:2px;border-radius:18px}
+body .version-compare-tabs button {padding:5px 12px;border-radius:14px;font-size:12px}
+body .version-compare-tabs button.is-selected::before {display:none}
+</style>
+<link rel="stylesheet" href="dark.css?v=1">
+</head>
+<body class="figma-reference is-booting">
+<style>
+  .is-booting > .phone { visibility: hidden; }
+  .phone[data-compare-version="new"] .figma-chat-home { display: none; }
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', () => document.body.classList.remove('is-booting'), { once: true });
+</script>
+<div class="phone companion-version" data-compare-version="new">
+  <div class="aurora"><i></i><i></i><i></i></div>
+
+  <div class="stage" id="stage">
+    <div class="top">
+      <div class="brand"><button class="dj-mascot" id="topOrb" type="button" data-state="companion" aria-label="YAXIN的DJ，陪伴状态，点击切换表情" title="点击切换小状态"></button><div class="assistant-copy"><b>YAXIN的DJ</b><span class="assistant-unread" id="wN" aria-label="未读回复">1</span></div></div>
+      <div class="ib"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></div>
+      <div class="whisper" id="whisper"><p id="wTxt"></p></div>
+    </div>
+
+    <div class="hero">
+      <div class="radio-display">
+        <canvas class="radio-aurora" aria-hidden="true"></canvas>
+        <div class="ctx" id="ctx"><span>22:09</span><span>深圳 小雨 26°</span><span title="耳机已连接" aria-label="耳机已连接"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 13v-2a8 8 0 0 1 16 0v2M4 12h3v8H4zM17 12h3v8h-3z"/></svg> 已连接</span><span>下班路上</span></div>
+        <div class="radio-now">
+      <div class="cv-wrap" id="cvw"><div class="disc"></div><div class="cv" id="cv"></div><div class="arm"><i></i><b></b><u></u></div></div>
+      <svg width="0" height="0" style="position:absolute"><filter id="marble"><feTurbulence type="fractalNoise" baseFrequency=".022 .06" numOctaves="3" seed="7"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 -.35"/></filter></svg>
+      <div class="song"><h2 id="sT"></h2><p id="sA"></p></div>
+        </div>
+      <div class="why" id="why"><span class="orb"></span><em id="sW"></em></div>
+      <div class="prog"><span id="tC">0:00</span><div class="bar"><i id="bar"></i></div><span id="tD">3:24</span></div>
+      <div class="ctl">
+        <div class="s" id="bQueue" title="播放队列"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 5h16M4 11h16M4 17h10"/><path d="m17 15 5 3-5 3z" fill="currentColor" stroke="none"/></svg></div>
+        <div class="s" id="bPrev"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></div>
+        <div class="play" id="bPlay"></div>
+        <div class="s" id="bNext"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></div>
+        <div class="s" id="bLike"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7.1-5.1-9-9.7C1.4 7.4 3.4 3 7.4 3c2 0 3.5 1.2 4.6 2.9C13.1 4.2 14.6 3 16.6 3c4 0 6 4.4 4.4 8.3C19.1 15.9 12 21 12 21Z"/></svg></div>
+      </div>
+      </div>
+    </div>
+
+    <div class="tune">
+      <div class="tune-h"><b>此刻想要的感觉</b><span id="tuneV"></span></div>
+      <div class="pad" id="pad" data-labels="visible">
+        <canvas class="tuning-grid-canvas" aria-hidden="true"></canvas>
+        <span class="lb t">燃</span><span class="lb b">安静</span><span class="lb l">熟悉</span><span class="lb r">新鲜</span>
+        <div class="knob"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="dev" id="dev">
+    <div class="row"><canvas id="devC" width="100" height="100"></canvas>
+      <div style="flex:1;min-width:0"><div class="st">01 压缩为 100×100 · 02 分到 13 组 · 03 组内求均值</div><div class="bars" id="devB"></div><div class="lg" id="devL"></div></div></div>
+    <div class="res"><i></i><span id="devR"></span></div>
+  </div>
+
+  <div class="cmp" id="cmp">
+    <div class="c" id="cmpC"></div>
+    <div class="i" id="cmpI"><b id="cmpT"></b><span id="cmpA"></span><div class="mbar"><i id="cmpBar"></i></div></div>
+    <div class="pad mini" id="pad2"><div class="knob"></div></div>
+    <button id="cmpLike" type="button" aria-label="收藏当前歌曲" aria-pressed="false"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7.1-5.1-9-9.7C1.4 7.4 3.4 3 7.4 3c2 0 3.5 1.2 4.6 2.9C13.1 4.2 14.6 3 16.6 3c4 0 6 4.4 4.4 8.3C19.1 15.9 12 21 12 21Z"/></svg></button>
+    <div class="nx" id="cmpN"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></div>
+    <div class="pp" id="cmpP"></div>
+    <button id="cmpQueue" type="button" aria-label="播放队列"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 5h16M4 11h16M4 17h10"/><path d="m17 15 5 3-5 3z" fill="currentColor" stroke="none"/></svg></button>
+  </div>
+
+  <div class="chatp" id="chatp">
+    <div class="grab" id="grab"><i></i></div>
+    <header class="chat-identity"><span class="chat-identity-avatar" role="img" aria-label="YAXIN的DJ"></span><b>YAXIN的DJ</b><span class="chat-identity-status" role="status"></span></header>
+    <div class="cscroll" id="cscroll"><div class="stream" id="stream"><div class="day">今天 22:09</div></div></div>
+    <button type="button" id="chat-jump-latest" aria-label="跳到最新" title="跳到最新" hidden><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></svg></button>
+  </div>
+
+  <div class="dock">
+    <div class="inbar" id="inbar">
+      <input id="ipt" placeholder="想听什么，直接说" autocomplete="off">
+      <div class="wave"><i style="animation-delay:0s"></i><i style="animation-delay:.1s"></i><i style="animation-delay:.2s"></i><i style="animation-delay:.3s"></i><i style="animation-delay:.15s"></i><i style="animation-delay:.25s"></i><i style="animation-delay:.05s"></i><i style="animation-delay:.35s"></i><i style="animation-delay:.2s"></i><i style="animation-delay:.1s"></i><i style="animation-delay:.3s"></i><i style="animation-delay:0s"></i></div>
+      <div class="mic" id="mic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#07090C" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+      <div class="mic send" id="send"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#07090C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div>
+    </div>
+  </div>
+  <div class="hi"></div>
+</div>
+
+<script src="whisper-typewriter.js?v=77"></script>
+<script>
+const $=s=>document.querySelector(s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+/* 专辑封面来自 Coverbox 榜单（数据源 Apple Music 榜单），mzstatic 支持跨域，可直接 canvas 取色 */
+const ALB={"lorde-virgin": "assets/album-covers/Music211/v4/72/3c/07/723c07a7-4ff6-b052-927d-6997fff13676/25UMGIM60545.rgb.jpg/100x100bb.jpg", "lorde-pure-heroine": "assets/album-covers/Music211/v4/96/a5/09/96a50916-169b-724c-b722-b8c474406352/13UAAIM68691.rgb.jpg/100x100bb.jpg", "6771326786": "assets/album-covers/Music211/v4/ce/56/90/ce5690ac-67d8-49e7-b047-a01afacfd1d2/4000x4000_fa.jpg/600x600bb.jpg", "535824731": "assets/album-covers/Music115/v4/45/8a/e4/458ae484-dc8b-5683-ce04-8d2948346462/JAY.jpg/600x600bb.jpg", "1499378108": "assets/album-covers/Music125/v4/6f/bc/e6/6fbce6c4-c38c-72d8-4fd0-66cfff32f679/20UMGIM12176.rgb.jpg/600x600bb.jpg", "1820264137": "assets/album-covers/Music211/v4/e1/15/42/e1154273-8ecd-5702-e6e6-597f28001681/25UMGIM82363.rgb.jpg/600x600bb.jpg", "1895420989": "assets/album-covers/Music211/v4/7e/e6/82/7ee682bd-1b17-6adc-be63-b5af1bdff369/26UMGIM51126.rgb.jpg/600x600bb.jpg", "1440871397": "assets/album-covers/Music115/v4/e2/61/f8/e261f8c1-73db-9a7a-c89e-1068f19970e0/16UMGIM67863.rgb.jpg/600x600bb.jpg", "255920420": "assets/album-covers/Music124/v4/24/fc/1d/24fc1d3e-b37f-968f-3d21-880edc8f8d79/mzi.ybwydvjn.jpg/600x600bb.jpg", "1603171516": "assets/album-covers/Music126/v4/2f/22/a9/2f22a9a6-5af1-5846-a44e-ba016724ed69/21UM1IM58860.rgb.jpg/600x600bb.jpg", "535739206": "assets/album-covers/Music124/v4/a4/f2/f0/a4f2f0d4-cc80-d1a0-7f20-a0cc842a523c/JAY.jpg/600x600bb.jpg", "536114662": "assets/album-covers/Music115/v4/29/c1/2d/29c12de6-54b4-f549-9d9f-07d8a04221ea/JAY.jpg/600x600bb.jpg", "1817609404": "assets/album-covers/Music221/v4/08/e2/21/08e22164-7c0b-1522-818f-e0e74f62dc49/25UMGIM69703.rgb.jpg/600x600bb.jpg", "1542331034": "assets/album-covers/Music211/v4/29/89/2f/29892f37-c23c-5d72-f6e2-09619149b3b3/cover_4062851942317.jpg/600x600bb.jpg", "6792883860": "assets/album-covers/Music221/v4/5d/77/7b/5d777b87-e796-0b3e-cef6-d37d993dd8fe/26UMGIM82371.rgb.jpg/600x600bb.jpg", "6810715695": "assets/album-covers/Music221/v4/5f/51/9f/5f519f49-44c1-6aeb-f289-5b14c677abb1/26UM1IM17017.rgb.jpg/600x600bb.jpg", "536030690": "assets/album-covers/Music115/v4/b8/83/7f/b8837f2a-324a-f6ad-ff5a-0805e9210181/JAY.jpg/600x600bb.jpg", "6804002989": "assets/album-covers/Music221/v4/1d/de/67/1dde6726-f217-b447-46cd-94d5f9621797/196874712696.jpg/600x600bb.jpg", "6818511623": "assets/album-covers/Music211/v4/b9/40/bf/b940bf84-9f10-15e6-423f-3cdca2bbdd21/823375411949_Cover.jpg/600x600bb.jpg", "1889992111": "assets/album-covers/Music221/v4/1d/1b/f9/1d1bf9b1-44c6-9a6c-6ffb-c158488c06ce/26UMGIM39303.rgb.jpg/600x600bb.jpg", "6789739137": "assets/album-covers/Music211/v4/33/26/5a/33265a39-a36e-9455-716c-0e63a9173b29/075679570758.jpg/600x600bb.jpg"};
+const IMG=id=>ALB[id]||`assets/mood-covers/${id}.png`;
+const root=document.documentElement;
+
+/* ========== 数据 ========== */
+/* 魔法色规则：主色相 H 落在哪个区间 → 取对应色带色；S<12 或 B<12 为无色系 */
+const MAGIC=[[10,'#FF2A2A'],[20,'#F2500C'],[30,'#FF6A00'],[40,'#FF8C00'],[52,'#E8A800'],[63,'#BDB400'],[75,'#9CB800'],[88,'#4FAA0C'],[100,'#1DB81D'],[121,'#12B832'],
+  [136,'#10B83C'],[152,'#12B04C'],[165,'#14A872'],[180,'#12A090'],[200,'#12A2D2'],[220,'#1C5FDA'],[256,'#3438E2'],[265,'#7A2AF2'],[278,'#9A2AF2'],[290,'#B82AF2'],
+  [305,'#E22AF2'],[321,'#FF16D2'],[334,'#FF1692'],[347,'#FF0C62'],[360,'#FF1A3A']];
+const ACHRO='#4A4A4A';
+function magicOf(h,achro){if(achro)return{hex:ACHRO,band:'无色系 S<12 或 B<12',h:null};h=((h%360)+360)%360||360;
+  let lo=0;for(const [hi,hex] of MAGIC){if(h<=hi)return{hex,band:`H=${lo+1}~${hi}`,h};lo=hi}}
+const hex2hsl=x=>{let r=parseInt(x.slice(1,3),16)/255,g=parseInt(x.slice(3,5),16)/255,b=parseInt(x.slice(5,7),16)/255,M=Math.max(r,g,b),m=Math.min(r,g,b),l=(M+m)/2,d=M-m,h=0,s=0;
+  if(d){s=d/(1-Math.abs(2*l-1));h=M===r?((g-b)/d)%6:M===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return[h,s*100,l*100]};
+const hsl=(h,s,l)=>`hsl(${h} ${Math.max(0,Math.min(100,s))}% ${Math.max(0,Math.min(100,l))}%)`;
+/* ===== 取色规则 =====
+ 01 专辑图按比例压到 100×100 像素格
+ 02 HSB（H 0~360，S/B 0~255）下把每个像素分到 13 组：
+    白 S0~12 B190~255｜浅灰 S0~12 B126~189｜中灰 S0~12 B62~125｜深灰 S0~12 B24~61｜黑 B0~23
+    红 H330~360/0~20｜橙 21~40｜黄 41~75｜绿 76~155｜绿蓝 156~190｜蓝 191~256｜蓝紫 257~295｜紫红 296~329（S13~255 B24~255）
+ 03 组内 H/S/B 求平均；红组 0~20 的 H 先 +360 再平均，>360 再减 360；无彩色组 H 取众数
+ 选色：无彩色占比最高且彩色总占比 <15% → 无色系；否则取像素最多的彩色组的平均 H，查魔法色带 */
+const ACH_G=['白','浅灰','中灰','深灰','黑'];
+const CH_G=[['红',330,20],['橙',21,40],['黄',41,75],['绿',76,155],['绿蓝',156,190],['蓝',191,256],['蓝紫',257,295],['紫红',296,329]];
+function groupOf(h,s,v){if(v<=23)return'黑';if(s<=12)return v>=190?'白':v>=126?'浅灰':v>=62?'中灰':'深灰';
+  if(h>=330||h<=20)return'红';for(const[n,a,b]of CH_G.slice(1))if(h>=a&&h<=b)return n}
+function rgb2hsb(r,g,b){const M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m;let h=0;
+  if(d){h=M===r?((g-b)/d)%6:M===g?(b-r)/d+2:(r-g)/d+4;h=Math.round(h*60+360)%360}
+  return[h,M?Math.round(d/M*255):0,M]}
+function analyze(pixels){const acc={};let n=0;
+  for(let i=0;i<pixels.length;i+=4){const[h,sv,v]=rgb2hsb(pixels[i],pixels[i+1],pixels[i+2]);(acc[groupOf(h,sv,v)]??=[]).push([h,sv,v]);n++}
+  return Object.entries(acc).map(([g,px])=>{let H;
+    if(ACH_G.includes(g)){const c={};px.forEach(p=>c[p[0]]=(c[p[0]]||0)+1);H=+Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0]}
+    else{H=px.reduce((t,p)=>t+(g==='红'&&p[0]<=20?p[0]+360:p[0]),0)/px.length;if(H>360)H-=360}
+    return[g,+(px.length/n).toFixed(3),Math.round(H),Math.round(px.reduce((t,p)=>t+p[1],0)/px.length),Math.round(px.reduce((t,p)=>t+p[2],0)/px.length)]})
+    .sort((a,b)=>b[1]-a[1])}
+function pick(groups){const chroma=groups.filter(g=>!ACH_G.includes(g[0])),cs=chroma.reduce((t,g)=>t+g[1],0);
+  if(!chroma.length||(ACH_G.includes(groups[0][0])&&cs<.15))return{achro:true,g:groups[0]};return{achro:false,g:chroma[0],h:chroma[0][2]}}
+/* 跨域/本地文件读不到像素时，用同一算法离线预算的分组结果 */
+const PRE={"6771326786": [["橙", 0.946, 28, 150, 118], ["红", 0.041, 18, 161, 60], ["黄", 0.008, 45, 83, 164], ["黑", 0.004, 22, 131, 20]], "535824731": [["黑", 0.284, 206, 204, 15], ["绿蓝", 0.209, 171, 185, 57], ["绿", 0.159, 125, 121, 83], ["橙", 0.106, 30, 105, 181], ["黄", 0.101, 54, 116, 142], ["白", 0.072, 0, 5, 247], ["红", 0.04, 15, 71, 205], ["蓝", 0.022, 199, 130, 96], ["浅灰", 0.004, 30, 9, 166], ["深灰", 0.001, 180, 7, 53], ["中灰", 0.001, 120, 8, 95], ["蓝紫", 0.001, 266, 14, 204], ["紫红", 0.0, 327, 15, 193]], "1499378108": [["黑", 0.324, 240, 84, 14], ["绿", 0.208, 124, 47, 153], ["橙", 0.199, 28, 164, 91], ["黄", 0.178, 57, 118, 58], ["红", 0.085, 10, 181, 67], ["中灰", 0.003, 0, 2, 93], ["浅灰", 0.002, 0, 1, 151], ["深灰", 0.001, 0, 2, 49], ["绿蓝", 0.0, 170, 61, 25]], "1820264137": [["蓝", 0.614, 235, 57, 232], ["蓝紫", 0.185, 274, 36, 233], ["紫红", 0.115, 315, 74, 227], ["红", 0.064, 343, 116, 213], ["白", 0.013, 300, 7, 248], ["绿蓝", 0.008, 186, 94, 247], ["橙", 0.001, 25, 70, 226], ["绿", 0.0, 77, 23, 201], ["黄", 0.0, 56, 19, 202], ["浅灰", 0.0, 334, 10, 175]], "1895420989": [["黑", 0.36, 0, 0, 15], ["深灰", 0.359, 0, 0, 40], ["中灰", 0.189, 0, 0, 88], ["浅灰", 0.083, 0, 0, 151], ["白", 0.009, 0, 0, 198]], "1440871397": [["红", 0.49, 350, 230, 121], ["蓝", 0.212, 230, 203, 72], ["黑", 0.144, 300, 186, 21], ["黄", 0.088, 47, 238, 221], ["蓝紫", 0.037, 267, 171, 29], ["橙", 0.017, 32, 226, 208], ["紫红", 0.008, 319, 186, 64], ["绿蓝", 0.004, 186, 173, 173], ["绿", 0.0, 84, 56, 127]], "255920420": [["黑", 0.561, 240, 93, 5], ["橙", 0.252, 27, 145, 164], ["黄", 0.046, 61, 36, 187], ["红", 0.046, 16, 169, 95], ["绿", 0.032, 110, 69, 78], ["白", 0.025, 80, 10, 234], ["绿蓝", 0.015, 184, 154, 34], ["浅灰", 0.008, 80, 11, 160], ["蓝", 0.008, 197, 149, 29], ["深灰", 0.005, 120, 8, 42], ["中灰", 0.003, 120, 11, 87], ["蓝紫", 0.0, 270, 20, 26]], "1603171516": [["黑", 0.6, 0, 52, 3], ["蓝", 0.355, 200, 173, 70], ["绿蓝", 0.032, 184, 76, 70], ["橙", 0.003, 33, 109, 43], ["深灰", 0.002, 0, 3, 43], ["黄", 0.002, 47, 84, 50], ["绿", 0.002, 135, 31, 34], ["浅灰", 0.002, 0, 0, 139], ["中灰", 0.001, 0, 1, 83], ["蓝紫", 0.0, 262, 36, 37], ["红", 0.0, 17, 74, 24]], "535739206": [["红", 0.482, 360, 182, 148], ["橙", 0.287, 28, 162, 177], ["黑", 0.198, 0, 13, 11], ["白", 0.015, 0, 2, 247], ["深灰", 0.007, 0, 7, 28], ["绿蓝", 0.002, 169, 30, 28], ["绿", 0.002, 126, 20, 33], ["黄", 0.002, 49, 45, 44], ["浅灰", 0.002, 0, 2, 157], ["中灰", 0.001, 0, 2, 99], ["蓝", 0.0, 212, 24, 26], ["紫红", 0.0, 320, 25, 31]], "536114662": [["橙", 0.317, 31, 87, 142], ["绿", 0.286, 109, 86, 98], ["黄", 0.166, 55, 47, 93], ["白", 0.111, 48, 7, 236], ["红", 0.077, 14, 58, 74], ["黑", 0.026, 0, 38, 21], ["绿蓝", 0.008, 159, 47, 185], ["浅灰", 0.005, 0, 8, 166], ["中灰", 0.002, 0, 8, 89], ["深灰", 0.002, 60, 10, 41]], "1817609404": [["白", 0.449, 0, 0, 216], ["浅灰", 0.242, 0, 0, 167], ["中灰", 0.131, 0, 0, 93], ["深灰", 0.116, 0, 0, 43], ["黑", 0.062, 0, 0, 12]], "1542331034": [["蓝", 0.98, 194, 167, 90], ["白", 0.011, 180, 5, 205], ["浅灰", 0.006, 200, 6, 165], ["绿蓝", 0.001, 190, 114, 121], ["黑", 0.001, 202, 227, 22], ["中灰", 0.0, 216, 10, 119]], "6792883860": [["红", 0.538, 354, 144, 156], ["白", 0.396, 40, 3, 234], ["蓝", 0.023, 206, 18, 205], ["中灰", 0.008, 0, 4, 95], ["浅灰", 0.007, 0, 4, 158], ["黑", 0.006, 0, 97, 14], ["紫红", 0.005, 325, 86, 127], ["橙", 0.005, 29, 74, 48], ["绿", 0.004, 113, 53, 34], ["黄", 0.004, 53, 57, 31], ["深灰", 0.003, 0, 3, 43], ["绿蓝", 0.001, 181, 24, 149], ["蓝紫", 0.0, 295, 14, 220]], "6810715695": [["绿蓝", 0.322, 187, 174, 156], ["红", 0.309, 10, 81, 141], ["黑", 0.294, 240, 126, 8], ["蓝", 0.047, 213, 107, 45], ["橙", 0.014, 22, 113, 75], ["紫红", 0.003, 316, 31, 67], ["浅灰", 0.003, 0, 3, 155], ["中灰", 0.003, 240, 4, 90], ["蓝紫", 0.002, 275, 30, 64], ["深灰", 0.001, 240, 6, 49], ["白", 0.001, 253, 9, 214]], "536030690": [["黑", 0.428, 0, 111, 5], ["红", 0.312, 2, 120, 143], ["橙", 0.207, 29, 99, 143], ["黄", 0.02, 53, 33, 120], ["绿蓝", 0.017, 184, 73, 119], ["蓝", 0.011, 196, 125, 65], ["紫红", 0.002, 316, 125, 70], ["绿", 0.001, 116, 37, 88], ["中灰", 0.001, 60, 8, 93], ["深灰", 0.0, 0, 11, 25], ["白", 0.0, 100, 8, 192], ["浅灰", 0.0, 94, 10, 163], ["蓝紫", 0.0, 281, 132, 53]], "6804002989": [["蓝", 0.422, 215, 75, 122], ["黑", 0.316, 0, 42, 8], ["红", 0.161, 360, 184, 106], ["绿蓝", 0.086, 182, 28, 165], ["蓝紫", 0.01, 273, 44, 61], ["紫红", 0.005, 312, 49, 52], ["深灰", 0.0, 0, 8, 31]], "6818511623": [["橙", 0.344, 28, 66, 138], ["蓝", 0.327, 219, 47, 33], ["红", 0.196, 9, 91, 113], ["黄", 0.032, 51, 45, 78], ["绿", 0.03, 106, 34, 48], ["绿蓝", 0.025, 179, 49, 76], ["深灰", 0.022, 0, 8, 37], ["白", 0.009, 37, 9, 228], ["中灰", 0.006, 180, 8, 103], ["蓝紫", 0.004, 267, 21, 32], ["浅灰", 0.003, 120, 6, 142], ["紫红", 0.002, 311, 23, 33]], "1889992111": [["蓝", 0.871, 199, 56, 171], ["橙", 0.06, 25, 93, 176], ["红", 0.053, 13, 88, 193], ["中灰", 0.006, 0, 3, 89], ["浅灰", 0.006, 0, 4, 159], ["深灰", 0.002, 0, 5, 47], ["白", 0.001, 30, 9, 206], ["黑", 0.001, 30, 49, 23], ["紫红", 0.0, 321, 16, 120], ["黄", 0.0, 51, 13, 141]], "6789739137": [["红", 0.558, 3, 59, 116], ["黑", 0.261, 0, 37, 14], ["橙", 0.084, 23, 83, 182], ["中灰", 0.026, 300, 9, 102], ["蓝", 0.024, 235, 38, 56], ["浅灰", 0.022, 300, 9, 141], ["深灰", 0.011, 0, 8, 39], ["紫红", 0.01, 319, 25, 101], ["蓝紫", 0.003, 269, 17, 55], ["白", 0.001, 240, 8, 208]]};
+function extract(url,id){return new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';
+  const fb=()=>res(PRE[id]?{groups:PRE[id],src:'预计算'}:null);
+  im.onload=()=>{try{const k=100/Math.max(im.width,im.height),w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k));
+    const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0,w,h);
+    res({groups:analyze(x.getImageData(0,0,w,h).data),src:'实时'})}catch(e){fb()}};im.onerror=fb;im.src=url})}
+const GC={'白':'#F2F2F2','浅灰':'#B5B5B5','中灰':'#7A7A7A','深灰':'#3E3E3E','黑':'#111','红':'#FF2A4E','橙':'#FF7A1A','黄':'#E8C400','绿':'#4CD44C','绿蓝':'#14C8A0','蓝':'#1E7BFF','蓝紫':'#7A3CFF','紫红':'#E030E0'};
+const SONGS_=[
+  {t:'太阳之子',a:'周杰伦',id:'6771326786',d:236,w:'新专刚上线，你已经看了两遍 MV'},
+  {t:'晴天',a:'周杰伦 · 叶惠美',id:'535824731',d:269,w:'今天是你关注周杰伦的第 1000 天'},
+  {t:'Save Your Tears',a:'The Weeknd · After Hours',id:'1499378108',d:215,w:'下班路上你最常循环的一首'},
+  {t:'Golden',a:'HUNTR/X · KPop Demon Hunters',id:'1820264137',d:194,w:'最近全网都在唱，你收藏了'},
+  {t:'petal',a:'Ariana Grande',id:'1895420989',d:188,w:'你说过想听点没有情绪的'},
+  {t:'Starboy',a:'The Weeknd',id:'1440871397',d:230,w:'和你常听的 R&B 律动很接近'},
+  {t:'遇见',a:'孙燕姿 · 未完成',id:'255920420',d:213,w:'深圳在下雨，上个雨夜你把它完整听完了'},
+  {t:'Less Than Zero',a:'The Weeknd · Dawn FM',id:'1603171516',d:211,w:'你最近深夜听歌的时长在变长'},
+  {t:'简单爱',a:'周杰伦 · 范特西',id:'535739206',d:270,w:'你收藏里最常被重复播放的一首'},
+];
+const SONGS=SONGS_.map(x=>({...x,img:IMG(x.id)}));
+const defaultSongIndex = SONGS.push({
+  t: 'Look at My Life',
+  a: 'Gracie Abrams',
+  img: 'assets/figma/e07fd.png',
+  d: 180,
+  w: '从你的收藏里挑了一首',
+  fixture: true,
+}) - 1;
+const POOL={
+  '安静·熟悉':[['晴天','周杰伦','535824731','你的循环'],['遇见','孙燕姿','255920420','收藏'],['七里香','周杰伦','536114662','雨夜常听'],['petal','Ariana Grande','1895420989','深夜循环']],
+  '安静·新鲜':[['Westside Whimsy','Jhené Aiko','6810715695','新歌'],['The Art of Loving','Olivia Dean','1817609404','你可能喜欢'],['Rain Sounds For Sleep','Silent Chills','1542331034','无人声'],['PRIMA','ADÉLA','6792883860','小众']],
+  '燃·熟悉':[['Starboy','The Weeknd','1440871397','常听'],['简单爱','周杰伦','535739206','收藏'],['Save Your Tears','The Weeknd','1499378108','循环'],['彩虹','周杰伦','536030690','KTV 必点']],
+  '燃·新鲜':[['太阳之子','周杰伦','6771326786','刚看完 MV'],['Golden','HUNTR/X','1820264137','新热'],['PRESS PLAY','LISA','6804002989','上升中'],['BREAK EVEN','ILLIT','6818511623','小众']],
+};
+const MOODS=[['入眠',10198020],['发呆',10197738],['心动',10198036],['元气',10198031],['Emo',10198040],['KTV',10198024],['摸鱼',10198015],['追剧',10197722],['锦鲤',10178412]];
+
+/* ========== 播放器 ========== */
+let si=defaultSongIndex,playing=true,pos=0,liked=new Set();
+const fmt=s=>`${s/60|0}:${String(s%60|0).padStart(2,'0')}`;
+const PLAY='<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M7 4v16l13-8z"/></svg>';
+const PAUSE='<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+function applyMagic(H,achro){const m=magicOf(H,achro),[h,sat,l]=hex2hsl(m.hex),gray=!!achro;
+  root.style.setProperty('--mc',m.hex);
+  // 唱片：同一色相做明暗/饱和度扰动，形成大理石纹
+  root.style.setProperty('--m1',hsl(h,sat,l+(gray?6:4)));root.style.setProperty('--m2',hsl(h,sat*.75,l+22));
+  root.style.setProperty('--m3',hsl(h+(gray?0:6),sat,l-10));root.style.setProperty('--m4',hsl(h-(gray?0:6),sat*.9,l+12));
+  // 极光：主色 + 两侧邻近色相
+  root.style.setProperty('--c1',m.hex);root.style.setProperty('--c2',hsl(h+(gray?0:28),gray?0:sat*.85,gray?32:l-6));root.style.setProperty('--c3',hsl(h-(gray?0:28),gray?0:sat*.85,gray?40:l+4));
+  lastM=m}
+let lastM=null;
+function paint(){const s=SONGS[si];
+  const pg=PRE[s.id];if(pg){const r=pick(pg);applyMagic(r.h,r.achro);renderDev(pg,r,'预计算')}
+  extract(s.img,s.id).then(o=>{if(!o||SONGS[si]!==s)return;const r=pick(o.groups);applyMagic(r.h,r.achro);renderDev(o.groups,r,o.src)});
+  const cv=$('#cv');cv.classList.add('swap');
+  setTimeout(()=>{cv.style.backgroundImage=`url(${s.img})`;cv.classList.remove('swap')},250);
+  $('#sT').textContent=s.t;$('#sA').textContent=s.a;$('#sW').textContent=s.w;$('#tD').textContent=fmt(s.d);
+  $('#cmpC').style.backgroundImage=`url(${s.img})`;$('#cmpT').textContent=s.t;$('#cmpA').textContent=s.a;
+  syncFavorite();syncPlay();syncProgress()}
+function syncPlay(){root.style.setProperty('--ps',playing?'running':'paused');root.style.setProperty('--arm',playing?'18deg':'-8deg');$('#bPlay').innerHTML=playing?PAUSE:PLAY;const compactPlay = $('#cmpP');
+  compactPlay.innerHTML = (playing ? PAUSE : PLAY).replace(/22/g, '16');
+  compactPlay.classList.toggle('is-playing', playing);
+  compactPlay.setAttribute('aria-label', playing ? '暂停' : '播放');
+}
+function go(d){if(window.djQueue)return window.djQueue.step(d);si=(si+d+SONGS.length)%SONGS.length;pos=0;paint()}
+function syncProgress(){
+  const duration = SONGS[si].d;
+  $('#bar').style.width = $('#cmpBar').style.width = `${pos / duration * 100}%`;
+  $('#tC').textContent = fmt(pos);
+}
+setInterval(()=>{
+  if (!playing) return;
+  pos++;
+  if (pos >= SONGS[si].d) go(1);
+  else syncProgress();
+},1000);
+$('#bPlay').onclick=$('#cmpP').onclick=()=>{playing=!playing;syncPlay()};
+$('#bNext').onclick=$('#cmpN').onclick=()=>go(1);$('#bPrev').onclick=()=>go(-1);
+function syncFavorite(){
+  const selected=liked.has(si);
+  $('#bLike').classList.toggle('on',selected);
+  $('#cmpLike').setAttribute('aria-pressed',String(selected));
+  $('#cmpLike').setAttribute('aria-label',selected?'取消收藏当前歌曲':'收藏当前歌曲');
+}
+$('#bLike').onclick=$('#cmpLike').onclick=()=>{
+  if(liked.has(si))liked.delete(si);
+  else liked.add(si);
+  syncFavorite();
+  if(liked.has(si))learn(`记住了：你喜欢 <b>${SONGS[si].a}</b> 这种声音质感`)};
+$('#bQueue').onclick=$('#cmpQueue').onclick=()=>window.djQueue.open();
+$('#why').onclick=async()=>{const s=SONGS[si];openChat();addMe('为什么放这首？');
+  await think(['回看你最近 7 天的播放','匹配此刻的场景']);
+  await ai(`因为${s.w}。另外它的 BPM 和你下班路上的步频差不多，听起来不会累。<br>要不要我接着放几首同样感觉的？`,['好，接着来','换个方向']);};
+
+function renderDev(groups,r,src){
+  const c=$('#devC'),x=c.getContext('2d'),im=new Image();im.onload=()=>{x.imageSmoothingEnabled=false;x.clearRect(0,0,100,100);
+    const t=document.createElement('canvas');t.width=t.height=20;t.getContext('2d').drawImage(im,0,0,20,20);x.drawImage(t,0,0,100,100)};im.src=SONGS[si].img;
+  $('#devB').innerHTML=groups.map(g=>`<i style="width:${g[1]*100}%;background:${GC[g[0]]}"></i>`).join('');
+  $('#devL').innerHTML=groups.slice(0,5).map(g=>`<em class="${g===r.g?'on':''}"><i style="background:${GC[g[0]]}"></i>${g[0]}</em><span>H${g[2]} S${g[3]} B${g[4]}</span><span>${Math.round(g[1]*100)}%</span>`).join('');
+  $('#devR').textContent=r.achro?`无彩色为主 → 无色系 → ${lastM.hex}（${src}）`:`取「${r.g[0]}」组 H=${r.h} → ${lastM.band} → ${lastM.hex}（${src}）`}
+$('#cvw').onclick=()=>$('#dev').classList.toggle('show');$('#dev').onclick=()=>$('#dev').classList.remove('show');
+
+/* ========== 首页 ⇄ 对话 ========== */
+const phone=$('.phone');
+window.setDJStatus=(label,state='companion')=>{
+  $('.chat-identity-status').textContent=label;
+  $('.chat-identity-avatar').dataset.state=state;
+  window.syncHomeChatCapsule?.(state);
+};
+window.setDJStatus('在这里，陪你听');
+function openChat(preserveScroll=false, sourceCard){const finishTransition=window.prepareHomeChatTransition?.(sourceCard);phone.classList.add('chat');finishTransition?.();$('#whisper').classList.remove('has');unread=0;if(preserveScroll!==true)toBottom()}
+function closeChat(){if(phone.dataset.compareVersion==='new'&&phone.dataset.workspacePage==='chat')return;if(phone.classList.contains('chat'))window.saveHomeChatScroll?.();window.collapseHomeChatCards?.();phone.classList.remove('chat')}
+let unread=0;
+$('#whisper').onclick=openChat;$('#grab').onclick=closeChat;$('#cmpC').onclick=$('#cmpI').onclick=closeChat;
+// 对话面板顶部下拉收起
+let sy=null;const cs=$('#cscroll');
+$('#chatp').addEventListener('touchstart',e=>{sy=cs.scrollTop<=0?e.touches[0].clientY:null},{passive:true});
+$('#chatp').addEventListener('touchend',e=>{if(!e.currentTarget.closest(".stage")&&sy!=null&&e.changedTouches[0].clientY-sy>80)closeChat();sy=null});
+function whisper(t){window.typeWhisper(t);if(!phone.classList.contains('chat')){unread++;$('#wN').textContent=unread;$('#whisper').classList.add('has')}}
+
+/* ========== 调频板 ========== */
+const pads=[$('#pad'),$('#pad2')];let px=.3,py=.68;
+function setKnob(x,y){px=Math.max(.04,Math.min(.96,x));py=Math.max(.06,Math.min(.94,y));
+  pads.forEach(p=>{p.style.setProperty('--x',px*100+'%');p.style.setProperty('--y',py*100+'%')});
+  $('#tuneV').textContent=`${py<.5?'偏燃':'偏安静'} · ${px>.5?'偏新鲜':'偏熟悉'}`}
+setKnob(px,py);
+const quad=()=>`${py<.5?'燃':'安静'}·${px>.5?'新鲜':'熟悉'}`;
+const SAY={'安静·熟悉':'好，收一收。接下来都是你听过、而且在雨夜里听完过的歌。','安静·新鲜':'往安静和新鲜调了。少一点鼓点，多一些你还没听过的独立和无人声。','燃·熟悉':'来点能跟着唱的。都是你循环过的，音量可以开大一点。','燃·新鲜':'换成又燃又新的。这几首最近在涨，节奏和你喜欢的很接近。'};
+let lastQ=quad();
+pads.forEach(pad=>{let dragging=false;
+  const pos=e=>{const r=pad.getBoundingClientRect();setKnob((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)};
+  pad.addEventListener('pointerdown',e=>{e.stopPropagation();dragging=true;pad.classList.add('drag');pad.setPointerCapture(e.pointerId);pos(e)});
+  pad.addEventListener('pointermove',e=>dragging&&pos(e));
+  pad.addEventListener('pointerup',async()=>{dragging=false;pad.classList.remove('drag');
+    const q=quad();if(q===lastQ)return;lastQ=q;go(1);
+    await ai(SAY[q],null,queueHTML(POOL[q],q));});
+});
+
+/* ========== 对话流 ========== */
+const stream=$('#stream');
+let replyStart = null;
+let activeReplyGenerations = 0;
+const jumpLatest = $('#chat-jump-latest');
+const replyTopInset = () => {
+  if (!document.body.classList.contains('figma-reference')) return 18;
+  const viewport = cs.getBoundingClientRect();
+  const capsule = $('.chat-identity-capsule');
+  if (!capsule || !viewport.height) return 18;
+  const panel = capsule.getBoundingClientRect();
+  return Math.max(0, (panel.bottom - viewport.top) * cs.offsetHeight / viewport.height) + 14;
+};
+function updateReplyViewport() {
+  if (!replyStart?.isConnected || !cs.clientHeight) {
+    jumpLatest.hidden = true;
+    return;
+  }
+  const viewport = cs.getBoundingClientRect();
+  const contentEnd = stream.lastElementChild.getBoundingClientRect().bottom;
+  const bottomInset = parseFloat(getComputedStyle(cs).paddingBottom);
+  const remainingSpace = cs.clientHeight - replyTopInset() - bottomInset
+    - (contentEnd - replyStart.getBoundingClientRect().top);
+  stream.style.paddingBottom = Math.max(0, Math.ceil(remainingSpace)) + 'px';
+  jumpLatest.hidden = contentEnd <= viewport.bottom - bottomInset + 1;
+}
+function pinReplyStart(message) {
+  if (!document.body.classList.contains('figma-reference') || !cs.clientHeight) return;
+  replyStart = message;
+  stream.style.paddingTop = replyTopInset() + 'px';
+  updateReplyViewport();
+  const viewport = cs.getBoundingClientRect();
+  const scale = viewport.height / cs.offsetHeight;
+  cs.scrollTop += (message.getBoundingClientRect().top - viewport.top) / scale - replyTopInset();
+  updateReplyViewport();
+}
+jumpLatest.onclick = () => {
+  cs.scrollTop = cs.scrollHeight;
+  updateReplyViewport();
+};
+const replyResizeObserver = new ResizeObserver(updateReplyViewport);
+replyResizeObserver.observe(stream);
+replyResizeObserver.observe(cs);
+cs.addEventListener('scroll', updateReplyViewport, { passive: true });
+const toBottom = () => requestAnimationFrame(() => {
+  if (!replyStart?.isConnected) cs.scrollTop = cs.scrollHeight;
+});
+function addMe(text, react = false) {
+  const message = document.createElement('div');
+  message.className = 'msg me';
+  const bubble = document.createElement('div');
+  bubble.className = 'txt';
+  bubble.textContent = text;
+  message.append(bubble);
+  if (react && document.body.classList.contains('figma-reference')) {
+    let emoji = '👍';
+    if (/难过|失落|好累|疲惫|伤心/.test(text)) emoji = '🫂';
+    else if (/你好|嗨|哈喽|早安|^hi\b|^hello\b/i.test(text)) emoji = '👋';
+    else if (/喜欢|好听|太棒|开心/.test(text)) emoji = '❤️';
+    else if (/听歌|来首|放歌|播放|来点/.test(text)) emoji = '🎵';
+    const reaction = document.createElement('span');
+    reaction.className = 'chat-message-reaction';
+    reaction.setAttribute('role', 'img');
+    reaction.setAttribute('aria-label', 'AI 的回应：' + emoji);
+    reaction.textContent = emoji;
+    bubble.append(reaction);
+    message.classList.add('has-reaction');
+  }
+  stream.append(message);
+  window.replyActivity?.begin(message, text);
+  if (message.closest(".phone.assistant-only")) pinReplyStart(message);
+  toBottom();
+}
+function learn(h){stream.insertAdjacentHTML('beforeend',`<div class="learn">🧠 <span>${h}</span><u onclick="this.parentNode.remove()">撤销</u></div>`);toBottom()}
+async function think(steps, record = window.replyActivity?.current()){
+  $('#topOrb').classList.add('busy');
+  const m=document.createElement('div');m.className='msg ai';m.innerHTML='<div class="orb sm busy"></div><div class="body"><div class="steps"></div></div>';
+  if (!document.body.classList.contains('figma-reference')) stream.appendChild(m);
+  const box=m.querySelector('.steps');toBottom();
+  for(const [index,s] of steps.entries()){window.replyActivity?.step(record, s);window.setDJStatus(`${index+1}/${steps.length} · ${s}`,'thinking');const d=document.createElement('div');d.innerHTML=`<i></i>${s}`;box.appendChild(d);toBottom();await sleep(document.body.classList.contains('figma-reference') ? 1000 : 650);d.className='ok'}
+  await sleep(200);
+  box.insertAdjacentHTML('afterbegin',`<div class="ok"><i></i>已完成 ${steps.length} 步 ›</div>`);box.classList.add('done');box.onclick=()=>box.classList.toggle('open');
+  m.remove();$('#topOrb').classList.remove('busy');return box;
+}
+async function ai(html,sugs,gen,steps,alternatives=[], { showFooter = true, continuation = false, record = window.replyActivity?.current() } = {}){
+  activeReplyGenerations += 1;
+  jumpLatest.classList.add('is-generating');
+  try {
+    window.replyActivity?.step(record, '生成回复');
+    window.setDJStatus('正在回复','thinking');
+    whisper(html.replace(/<br>/g,' '));
+    const m=document.createElement('div');m.className='msg ai';
+    m.classList.toggle('reply-continuation', continuation);
+    m.innerHTML='<div class="orb sm"></div><div class="body"><div class="txt caret"></div></div>';
+    stream.appendChild(m);
+    if (!continuation && !replyStart?.matches(".assistant-only .msg.me")) pinReplyStart(m);
+    const body=m.querySelector('.body'),tx=m.querySelector('.txt');
+    if (steps && !document.body.classList.contains('figma-reference')) body.prepend(steps);
+    // 逐字输出（保留标签）
+    const parts=html.split(/(<[^>]+>)/);let out='';
+    for(const p of parts){if(p.startsWith('<')){out+=p;continue}
+      for(const ch of p){out+=ch;tx.innerHTML=out;if(Math.random()<.5)await sleep(18)}toBottom()}
+    tx.classList.remove('caret');
+    if (gen instanceof HTMLElement) { body.append(gen); toBottom(); }
+    else if(gen){body.insertAdjacentHTML('beforeend',gen);toBottom();await animateGen(body.lastElementChild)}
+    if (showFooter && window.appendChatReplyFooter) {
+      window.appendChatReplyFooter(body, tx, sugs, [tx.innerText, ...alternatives]);
+      toBottom();
+    } else if(showFooter && sugs){body.insertAdjacentHTML('beforeend',`<div class="sugs">${sugs.map(s=>`<span class="sug">${s}</span>`).join('')}</div>`);toBottom()}
+    window.replyActivity?.finish(record, tx.textContent);
+    window.setDJStatus(gen?'安排好了，接着陪你听':'说完啦，我在听','delight');
+  } finally {
+    if (--activeReplyGenerations === 0) jumpLatest.classList.remove('is-generating');
+  }
+}
+stream.addEventListener('click',e=>{const s=e.target.closest('.sug');if(s){s.parentNode.remove();handle(s.textContent)}});
+
+/* ========== 生成式组件 ========== */
+const trHTML=(t,a,img,r)=>`<div class="tr"><div class="c" style="background-image:${img ? `url(${IMG(img)})` : 'none'}"></div><div class="i"><b>${t}</b><span>${a}</span></div>${r ? `<span class="r">${r}</span>` : ''}</div>`;
+function generatedSongCard(title, list) {
+  return window.buildSongListCard({ title, tracks: list.map(([t, a, id, note]) => ({ t, a, img: IMG(id), note })) });
+}
+function queueHTML(list,q){if (window.buildSongListCard) return generatedSongCard('接下来 · ' + q, list); return `<div class="gen" data-kind="list"><div class="gen-h"><div class="art" style="background:url(${IMG(list[0][2])}) center/cover"></div><div><b>接下来 · ${q}</b><span>已替换播放队列</span></div></div>
+  <div class="tracks" data-items='${JSON.stringify(list)}'></div></div>`}
+function playlistHTML(title,list){if (window.buildSongListCard) return generatedSongCard(title, list); return `<div class="gen" data-kind="list"><div class="gen-h"><div class="art gen-ing"></div><div><b>${title}</b><span class="cnt">正在挑选…</span></div></div>
+  <div class="tracks" data-items='${JSON.stringify(list)}'></div><div class="gen-f"><button class="gbtn pri" data-act="play">播放</button><button class="gbtn" data-act="save">存为歌单</button></div></div>`}
+async function animateGen(g){
+  if(!g||!g.classList.contains('gen'))return;
+  const tk=g.querySelector('.tracks');
+  if(tk){const items=JSON.parse(tk.dataset.items);
+    for(const it of items){tk.insertAdjacentHTML('beforeend',trHTML(...it));toBottom();await sleep(320)}
+    const art=g.querySelector('.art.gen-ing');if(art){art.classList.remove('gen-ing');art.style.background=`url(${IMG(items[0][2])}) center/cover`}
+    const c=g.querySelector('.cnt');if(c)c.textContent=`${items.length*5+2} 首 · 约 ${items.length*17} 分钟 · AI 生成`}
+  g.querySelectorAll('.shift i').forEach((b,i)=>setTimeout(()=>b.style.height=b.dataset.h+'%',i*60));
+  const ls=g.querySelectorAll('.lyr p');if(ls.length){for(let i=0;i<ls.length;i++){ls.forEach(p=>p.classList.remove('on'));ls[i].classList.add('on');await sleep(520)}
+    ls.forEach(p=>p.classList.remove('on'));ls[2].classList.add('on');g.querySelector('.note').style.display='block'}
+}
+const generatedTracks = items => items.map(([t, a, image, note]) => ({ t, a, id: image, img: IMG(image), note }));
+const moodSelections = {
+  入眠: ['安静·新鲜', 2], 发呆: ['安静·熟悉', 1], 心动: ['燃·熟悉', 1],
+  元气: ['燃·新鲜', 1], Emo: ['安静·熟悉', 0], KTV: ['燃·熟悉', 3],
+  摸鱼: ['安静·熟悉', 3], 追剧: ['燃·新鲜', 1], 锦鲤: ['燃·熟悉', 2]
+};
+stream.addEventListener('click',e=>{
+  const b=e.target.closest('.gbtn');if(b){
+    if(b.dataset.act==='play'){
+      const card = b.closest('.gen');
+      const tracks = generatedTracks(JSON.parse(card.querySelector('.tracks').dataset.items));
+      const title = card.querySelector('.gen-h b').textContent;
+      window.djQueue.playTracks(tracks, 0, { title, source: card, keepChat: true });
+    }
+    if(b.dataset.act==='save'){b.textContent='已保存 ✓';b.disabled=true;window.showPlaylistHandoff?.()}}
+  const mo=e.target.closest('.mo');if(mo){
+    const title = `${mo.dataset.n}电台`;
+    const [pool, first] = moodSelections[mo.dataset.n];
+    const items = POOL[pool];
+    const tracks = generatedTracks([...items.slice(first), ...items.slice(0, first)]);
+    window.djQueue.playTracks(tracks, 0, { title, source: mo, keepChat: true });
+    mo.parentNode.querySelectorAll('.mo').forEach(x=>x.classList.toggle('on',x===mo));
+    $('#ctx').lastElementChild.textContent = '📻 ' + title;
+    whisper(`正在播放 <b>${title}</b>，想换随时跟我说`);
+  }
+});
+
+/* ========== 意图处理 ========== */
+const SUGS_ROTATE=[
+  ['来点适合下雨天的','解读一下正在听的这首','这周我都听了什么'],
+  ['开个电台','给喜欢的人做张歌单','像周深那样空灵的女声'],
+  ['找没有“爱”字的情歌','今天宜听什么','换换口味，来点没听过的'],
+];let sr=0;
+const nextSugs=()=>SUGS_ROTATE[(++sr)%SUGS_ROTATE.length];
+
+async function handle(t, { thinkingMessage } = {}){
+  const independentReply = window.handleIndependentConversation?.(t);
+  if (independentReply) return independentReply;
+  if (!thinkingMessage) window.setDJStatus('理解中','listening');
+  openChat();
+  addMe(t, !thinkingMessage);
+  const record = window.replyActivity?.current();
+  const respond = (html, sugs, gen, steps) => ai(html, sugs, gen, steps, [], { record });
+  const progress = steps => think(steps, record);
+  t = t.trim();
+  if (thinkingMessage) {
+    await sleep(320);
+    window.replyActivity?.step(record, thinkingMessage);
+    window.setDJStatus(thinkingMessage, 'thinking');
+    await sleep(950);
+  }
+  if(window.routeMusicCardReply?.(t))return;
+  if(/跑步|慢跑|配速|热身|运动/.test(t)){
+    window.djQueue.plan('run',false);
+    const minutes=t.match(/(\d{1,3})\s*分钟/);
+    const activity=/跑步|慢跑/.test(t)?'跑步':'活动';
+    return respond(`${minutes?`这次就陪你${activity} ${Number(minutes[1])} 分钟。`:`好，陪你${activity}一会儿。`}按你下班后先稳住、再找状态的习惯，我会先用熟悉的旋律起步，中间接上你喜欢的英文律动，最后再收一点。音乐队列已准备好，当前这首不会被打断；想查看或调整顺序时，点播放队列就行。`,null);
+  }
+  if(/下班|通勤|回家路上/.test(t)){
+    window.djQueue.plan('commute',false);
+    return respond('那就陪你慢慢回家。先接熟悉的旋律，中间换一点律动，后面慢慢收住；我已准备好队列，不打断当前这首。想看具体编排时，再点播放队列。',null);
+  }
+  if (/专辑|^推荐几首适合现在听的歌[。？?]?$/.test(t)) {
+    const rainy = /雨天/.test(t);
+    const albums = [
+      ['Dawn FM', 'The Weeknd', 'Less Than Zero', '1603171516'],
+      ['GUTS', 'Olivia Rodrigo', 'you seem pretty sad…', '1889992111'],
+      ['BB/ANG3L', 'Tinashe', 'Popstar', '6789739137']
+    ].map(([title, artist, song, id]) => ({ title, artist, tracks: [{ t: song, a: artist, img: IMG(id) }] }));
+    return respond('挑了三张不同风格的专辑，可以先听每张的精选曲目。', nextSugs(),
+      window.buildSongListCard({ title: rainy ? '雨天放空' : '此刻适合听的专辑', subtitle: rainy ? '三张专辑，陪你听一会儿雨。' : '三张专辑，从柔和旋律听到轻快律动。', albums,
+        tracks: albums.flatMap(album => album.tracks) }));
+  }
+  if(/雨/.test(t)){const s=await progress(['读取深圳实时天气：小雨','回看你过去的雨天播放记录','排除你最近跳过的 6 首']);
+    return respond('雨天你通常会听得更慢一些，所以我挑了中慢速、偏原声的歌，前几首你都完整听过。',nextSugs(),
+      playlistHTML('窗边的雨',[['七里香','周杰伦','536114662','雨夜听完过'],['Rain Sounds For Sleep','Silent Chills','1542331034','无人声'],['遇见','孙燕姿','255920420','你收藏的'],['晴天','周杰伦','535824731','第1000天']]),s)}
+  if(/解读|这首/.test(t)){const s=SONGS[si],st=await progress([`识别当前歌曲`,'检索歌词与创作背景']);
+    return respond(`<b>《${s.t}》</b>里有一句你可能会有感觉的：`,['它的创作背景','推几首同样感觉的'],
+      `<div class="gen"><div class="lyr"><p>I've been waiting by the window</p><p>Counting all the cars that pass</p><p>Every light that turns to green</p><p>Feels like you're coming back</p></div>
+      <div class="note" style="display:none">第三句是整首歌的转折：红灯变绿本来是「可以走了」，他却把它当成「你回来了」的信号。你这周循环这首歌最多的时间段，正好也是下班路上。</div></div>`,st)}
+  if(/听了什么|画像|这周/.test(t)){const st=await progress(['统计你本周 412 分钟的播放','对比上个月的口味']);
+    const h=[20,26,22,30,28,40,46,52,62,70,78,92];
+    return respond('这周你的关键词是这三个。最明显的变化是：你在从 <b>Hiphop</b> 往 <b>R&B</b> 走，夜里听得也越来越多。',['照这个口味推几首','我的年度歌曲是哪首'],
+      `<div class="gen"><div class="me"><div class="kws"><span class="kw">电量满格</span><span class="kw">人间清醒剂</span><span class="kw">挖宝达人</span></div>
+      <div class="shift">${h.map((v,i)=>`<i class="${i>7?'hot':''}" data-h="${v}"></i>`).join('')}</div><div class="shift-l"><span>Hiphop · 8月</span><span>R&B · 本周</span></div></div></div>`,st)}
+  if(/电台/.test(t)){const st=await progress(['推断你现在的状态：下班路上 · 有点累']);
+    return respond('选一个此刻的状态，我按它给你开一个不会断的电台，中途随时可以跟我说换方向。',null,
+      `<div class="gen"><div class="gen-h"><div><b>情绪电台</b><span>根据你的听歌偏好实时生成</span></div></div><div class="mood">${MOODS.map(([n,id])=>`<div class="mo" data-n="${n}" style="--bg:url(${IMG(id)})"><span class="eq"><span></span><span></span><span></span></span></div>`).join('')}</div></div>`,st)}
+  if(/喜欢的人|送|她|他/.test(t)){const st=await progress(['分析你们最近共同收听的歌','生成歌单封面']);
+    return respond('我用你们这个月都听过的歌做底，再加了几首你分享给 TA 的同类风格。封面和名字也帮你写好了，可以直接改。',nextSugs(),
+      playlistHTML('给 TA 的晚安电台',[['简单爱','周杰伦','535739206','你们都听过'],['petal','Ariana Grande','1895420989','你分享过'],['The Art of Loving','Olivia Dean','1817609404','同风格'],['Westside Whimsy','Jhené Aiko','6810715695','TA 可能喜欢']]),st)}
+  if(/运势/.test(t))return respond('今天的音乐运势来了。抽一张音签，看看适合听什么。',null,window.buildDailyFortuneCard?.());
+  if(/接着|同样|推几首|口味/.test(t)){const st=await progress(['以正在播放为种子','排除重复歌手']);
+    return respond('接上了，下面这几首和刚才的感觉是连着的。',nextSugs(),queueHTML(POOL[quad()],quad()),st)}
+  // 通用：任何一句话都能变成一张歌单
+  const st = thinkingMessage ? null : await progress([`理解你的需求`,'检索曲库','匹配口味']);
+  return respond(`懂了。按「${t}」帮你找了一批，前面几首是我最有把握的。`,nextSugs(),
+    playlistHTML(t.length>12?t.slice(0,12)+'…':t,[['Less Than Zero','The Weeknd','1603171516','最匹配'],['you seem pretty sad…','Olivia Rodrigo','1889992111','你可能喜欢'],['Popstar','Tinashe','6789739137','和你口味接近'],['七里香','周杰伦','536114662','你的收藏']]),st);
+}
+
+/* ========== 输入 ========== */
+const ipt=$('#ipt'),bar=$('#inbar');
+ipt.oninput=()=>bar.classList.toggle('typing',!!ipt.value.trim());
+const submit=()=>{const v=ipt.value.trim();if(!v)return;ipt.value='';bar.classList.remove('typing');if(window.spacePrompt?.(v))return;const independentReply=window.handleIndependentConversation?.(v);if(independentReply)return independentReply;if(!window.hasMusicCardContext?.()&&window.routeMusicScene?.(v))return;handle(v)};
+$('#send').onclick=submit;ipt.onkeydown=e=>{if(e.key==='Enter')submit()};
+const mic=$('#mic');let holdT;
+mic.addEventListener('pointerdown',()=>{bar.classList.add('hold')});
+mic.addEventListener('pointerup',()=>{bar.classList.remove('hold');handle('来点适合下雨天的')});
+mic.addEventListener('pointerleave',()=>bar.classList.remove('hold'));
+
+/* ========== 开场：AI 主动说话 ========== */
+paint();
+</script>
+<script src="accessibility.js?v=15"></script>
+<script src="radio-aurora.js"></script>
+<script src="dj-mascot.js?v=10"></script>
+<script src="tuning-labels.js"></script>
+<script src="tuning-grid.js?v=14"></script>
+<script src="playback-queue.js?v=79"></script>
+<script src="music-scenarios.js?v=5"></script>
+<script src="legacy-scenarios.js?v=2"></script>
+<script src="dialogue-cards.js?v=18"></script>
+<script src="proactive-messages.js?v=90"></script>
+<script src="companion-version.js?v=134"></script>
+<script src="music-yearbook.js?v=2"></script>
+<script src="collection-pages.js?v=20"></script>
+<script src="companion-library.js?v=5"></script>
+<script src="listening-glow.js?v=6"></script>
+<script src="companion-workspace.js?v=31"></script>
+<script src="playlist-handoff.js?v=93"></script>
+<script src="dialogue-only.js?v=1"></script>
+<script src="space-controls.js?v=4"></script>
+<script src="figma-pages.js?v=197"></script>
+<script src="space-v3.js?v=10"></script>
+<script src="dialogue-first.js?v=89"></script>
+<link rel="stylesheet" href="../assets/icons.css"><link rel="stylesheet" href="studio.css"><script src="studio.js"></script>
+<script src="assistant-only.js?v=48"></script>
+<script src="reply-activity.js?v=14"></script>
+<style>
+.entry-screen { position:absolute; inset:0; width:100%; height:100%; border:0; z-index:10000; background:white; }
+.favorites-entry { background: url("assets/favorites-entry.png") center / 100% 100% no-repeat; }
+.favorites-entry button { position:absolute; background:transparent; border:0; cursor:pointer; }
+.favorites-entry .saved { left:4%; top:35.8%; width:24%; height:8%; }
+.favorites-entry .search { left:5%; top:8%; width:60%; height:4.2%; }
+</style>
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  document.documentElement.dataset.theme = params.get('theme') === 'dark' ? 'dark' : 'light';
+  const phone = document.querySelector('.phone');
+  let frame;
+  phone.addEventListener('return-to-entry', () => {
+    if (frame?.contentWindow) frame.contentWindow.postMessage('yuanbao-entry-reset', '*');
+    if (frame) frame.hidden = false;
+    delete phone.dataset.entryOrigin;
+  });
+  function showFavorites() {
+    delete phone.dataset.entryOrigin;
+    frame?.remove();
+    frame = document.createElement('section');
+    frame.className = 'entry-screen favorites-entry';
+    frame.innerHTML = '<button class="saved" aria-label="收藏 530"></button><button class="search" aria-label="搜索栏元宝"></button>';
+    frame.querySelector('.search').onclick = openDialogue;
+    frame.querySelector('.saved').onclick = () => {
+      openDialogue();
+      const toggle = document.querySelector('[data-favorites-toggle]');
+      if (toggle?.getAttribute('aria-expanded') === 'false') toggle.click();
+    };
+    document.querySelector('.phone').append(frame);
+  }
+  function openDialogue() {
+    if (frame) {
+      frame.hidden = true;
+      phone.dataset.entryOrigin = frame.matches('iframe') ? '推荐页' : '我的';
+    }
+    document.querySelector('[data-open-chat]')?.click();
+  }
+  function showRecommendations() {
+    delete phone.dataset.entryOrigin;
+    frame?.remove();
+    frame = document.createElement('iframe');
+    frame.className = 'entry-screen';
+    frame.title = '推荐页元宝入口';
+    frame.src = 'deliverables/for-you-flat-yuanbao/index.html?entry=yuanbao';
+    document.querySelector('.phone').append(frame);
+  }
+  if (params.get('entry') === 'recommended') showRecommendations();
+  if (params.get('entry') === 'favorites') showFavorites();
+  window.addEventListener('message', event => {
+    if (frame && event.source === frame.contentWindow && event.data === 'yuanbao-entry-open') openDialogue();
+  });
+})();
+</script>
+</body>
+</html>

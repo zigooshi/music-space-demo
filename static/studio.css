@@ -1,0 +1,85 @@
+.studio{font:400 15px/1.6 "PingFang SC",sans-serif;color:#202629;width:100%;min-width:0;text-align:left;letter-spacing:0}
+.studio *{box-sizing:border-box}
+.studio :is(h2,h3,b,strong,p,small){margin:0;padding:0;color:inherit}
+.studio h2{font-size:18px;font-weight:600;margin-bottom:8px}
+.studio button{font:inherit;color:inherit;border:0;cursor:pointer;background:none;padding:0;display:flex;align-items:center;justify-content:center;gap:8px}
+.studio button:active{opacity:.65}
+.studio svg{width:20px;height:20px;flex:none}
+.studio i{display:inline-block;width:30px!important;height:30px!important;flex:none;background-color:currentColor}
+.studio .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.studio .heading{margin:20px 0 12px}
+.studio .heading b{font-size:16px;font-weight:600}
+.studio .more,.studio small{font-size:13px;display:flex;gap:0;color:#5c696f}
+.studio .more svg,.studio .paths button>svg{width:16px;height:16px;color:#5c696f}
+.studio .gallery{display:flex;gap:12px;overflow:auto;scrollbar-width:none;scroll-snap-type:x mandatory;margin:0 -20px;padding:0 20px;scroll-padding:20px}
+.studio .tile{flex:0 0 44%;display:block;text-align:left;scroll-snap-align:start;min-width:0}
+.studio .cover{position:relative;width:100%;aspect-ratio:1.13;background:center/cover;border-radius:16px;overflow:hidden}
+.studio .cover span{position:absolute;left:10px;top:10px;font-size:11px;color:white;background:#20262980;padding:2px 8px;border-radius:16px}
+.studio .cover i{position:absolute;right:8px;bottom:8px;color:white;filter:drop-shadow(0 1px 4px #20262980)}
+.studio strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;margin-top:6px}
+.studio .paths{background:white;border-radius:16px;padding:0 16px}
+.studio .paths button{width:100%;text-align:left;gap:12px;padding:14px 0}
+.studio .paths button+button{border-top:1px solid #f1f4f7}
+.studio .paths button div,.studio .running b{flex:1}
+.studio .paths em{background:#dadcf780;border-radius:14px;display:grid;place-items:center;width:44px;height:44px;color:#5e75df}
+.studio .paths button+button em{background:#acd3ec55;color:#5c8ec1}
+.studio .running{background:white;padding:8px;border-radius:16px;width:100%;margin-top:12px;text-align:left}
+.studio .running img{width:44px;border-radius:12px}
+.popupStudio[hidden]{display:none!important}
+@font-face{font-family:QuickMusic;src:url(quick.ttf);unicode-range:U+1F525,U+1F3A4,U+1F497,U+1F52E}
+.phone .assistant-quickbar .assistant-quick-chip{font-family:QuickMusic,"PingFang SC",sans-serif}
+#stream .studio .heading{margin:16px 0 10px}
+#stream .studio .paths button{padding:12px 0}
+.popupStudio{position:absolute;inset:0;z-index:9999;background:#f1f4f7;display:flex;flex-direction:column;overflow:hidden}
+.popupStudio:before{content:"";position:absolute;inset:0 0 auto;height:132px;background:var(--assistant-header-gradient);mask-image:linear-gradient(black 45%,transparent);pointer-events:none}
+.popupStudio header{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:44px 16px 12px;font-weight:600}
+.popupStudio header button{justify-self:start;height:40px}
+.popupStudio header button:last-child{justify-self:end;font-size:14px;font-weight:400}
+.popupStudio article{position:relative;padding:12px 20px 32px;overflow:auto;flex:1;scrollbar-width:none}
+.studio footer{padding:12px 20px 32px;display:flex;gap:10px;background:#f1f4f7}
+.studio .cta,.studio .soft{background:#202629;color:white;border-radius:32px;min-height:48px;padding:0 16px;font-weight:500;flex:1}
+.studio .soft{background:white;color:#202629}
+.studio .box{padding:16px;border-radius:16px;background:white;margin:16px 0}
+.studio .suggest{background:white;border-radius:16px;margin-top:12px;padding:10px 14px;text-align:left;font-size:14px}
+.studio .suggest svg{width:16px}
+.studio .ask{background:white;border-radius:16px;display:flex;align-items:center;gap:8px;padding:10px;width:100%}
+.studio input,.studio textarea{font:inherit;color:inherit;outline:none;border:0;flex:1;background:none;padding:4px;min-width:0;width:100%;resize:none}
+.studio .ask button{background:black;color:white;border-radius:50%}
+.studio .ask i{background-color:currentColor}
+.studio .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px 12px;margin:16px 0;padding:0}
+.studio .drop{width:100%;background:white;flex-direction:column;min-height:210px;border-radius:16px;margin:20px 0;border:1px dashed #acd3ec}
+.studio .drop svg{width:40px;height:40px;color:#5e75df}
+.studio .screen{position:relative;overflow:hidden;border-radius:16px;background:center/cover;display:flex;flex-direction:column;text-align:center;align-items:center;justify-content:center;gap:12px;color:white;min-height:342px;margin:16px 0}
+.studio .screen:before{content:"";position:absolute;inset:0;background:#20262966;backdrop-filter:blur(4px)}
+.studio .screen>*{position:relative}
+.studio .disc{width:172px;height:172px;border-radius:50%;background:#202629;box-shadow:0 8px 20px #20262980,inset 0 0 0 4px #ffffff30;outline:1px solid #ffffff40;outline-offset:-14px;animation:vinyl 12s linear infinite paused}
+.studio .disc img{width:68%;border-radius:50%;aspect-ratio:1;object-fit:cover;border:4px solid black}
+.studio .disc:after{content:"";position:absolute;background:white;width:10px;height:10px;border-radius:50%;border:2px solid #202629}
+@keyframes vinyl{to{transform:rotate(1turn)}}
+.studio .screen .clock{font:500 48px/1.6 system-ui;font-variant-numeric:tabular-nums}
+.studio .screen .row{gap:24px}
+.studio .screen iframe{border:0;width:100%;height:410px;background:white}
+.studio .sub{font-size:14px;color:#5c696f}
+.studio .thumb{width:48px;height:48px;border-radius:12px}
+.studio .chosen{outline:2px solid #31c27c;outline-offset:2px}
+.studio .bubble{background:#dadcf780;padding:10px 14px;border-radius:16px 4px 16px 16px;max-width:85%;margin:12px 0 12px auto;width:fit-content;overflow-wrap:anywhere}
+.studio .note{position:absolute;bottom:106px;background:#202629;color:white;border-radius:16px;padding:10px 16px;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;z-index:5}
+.studio .title{font-size:18px;font-weight:600;overflow-wrap:anywhere}
+.studio .warn{color:#ff5e5e}
+.studio .sample{display:block;text-align:left;width:100%;margin:12px 0;padding:14px 16px;background:white;border-radius:16px}
+.studio .toggle{background:#dadcf7;border-radius:16px;padding:4px 14px;font-size:14px}
+.studio .screen button{color:white}
+.studio .screen .soft{color:#202629;flex:0 0 44px}
+.studio .screen .ctrl{width:44px;height:44px;background:#ffffff33;border-radius:50%}
+.studio .box label{display:block;font-size:13px;color:#5c696f;margin-bottom:4px}
+.studio .box input{border-bottom:1px solid #f1f4f7;padding:8px 0;margin-bottom:14px}
+.studio .box textarea{padding:8px 0}
+.studio .box,.studio p{overflow-wrap:anywhere}
+.popupStudio:before{-webkit-mask-image:linear-gradient(#000 58%,transparent)}
+.studio .ask button{background:white;color:black}
+.studio .screen{isolation:isolate;clip-path:inset(0 round 16px)}
+.studio .screen:before{border-radius:inherit}
+.popupStudio .thumb{max-width:13vw}
+.studio .ask button{position:relative}
+.studio .ask button svg{position:absolute;width:18px;height:18px;stroke:white;fill:none}
+.studio .ask button svg path{stroke:white}

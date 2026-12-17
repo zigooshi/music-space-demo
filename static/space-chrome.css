@@ -1,0 +1,41 @@
+.space-backplate {
+  --space-backplate: linear-gradient(#0000001a, transparent 115px),
+    linear-gradient(#f1f5f7e6, #f1f5f7e6),
+    url('assets/space-backplate.png') center top / cover no-repeat;
+  background: var(--space-backplate);
+}
+.space-actions {
+  --space-actions-art: url("assets/space-actions-dark-ink.svg");
+  position: absolute;
+  z-index: 110;
+  top: calc(18px + env(safe-area-inset-top));
+  right: 20px;
+  display: flex;
+  isolation: isolate;
+  width: 80.5px;
+  height: 31.5px;
+  border-radius: 999px;
+}
+.space-actions::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -16.6px -18.6px -20.6px;
+  pointer-events: none;
+  background: var(--space-actions-art) center / 117.7px 68.7px no-repeat;
+}
+.space-actions > button {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+.space-actions > button:focus-visible { outline: 2px solid #168b68; }
+
+:is([data-theme="dark"], .daily-fortune-space, .weeknd-space-v3, .run-playlist-open) .space-actions {
+  --space-actions-art: url('assets/space-actions.svg');
+}
